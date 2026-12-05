@@ -40,3 +40,4 @@ flowchart LR
 | SQLite | `backend/src/skyalerts/store/` |
 | Notifier | `backend/src/skyalerts/notify/` |
 | Public and admin API | `backend/src/skyalerts/api/` |
+| Window assembler | `backend/src/skyalerts/windows.py` |
