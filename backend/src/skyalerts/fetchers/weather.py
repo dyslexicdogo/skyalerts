@@ -1,7 +1,11 @@
 """Open-Meteo weather forecast: build the request and parse the reply. Network access lives here."""
 
+import json
 from collections.abc import Callable
 from datetime import datetime
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
@@ -22,6 +26,15 @@ VARIABLES = {
     "visibility": "visibility_m",
 }
 
+# Units our scoring numbers assume. A reply in any other unit is refused, not converted.
+EXPECTED_UNITS = {
+    "temperature_2m": "°C",
+    "apparent_temperature": "°C",
+    "dew_point_2m": "°C",
+    "wind_speed_10m": "km/h",
+    "wind_gusts_10m": "km/h",
+}
+
 # One dictionary of measurements per hour, keyed by the hour's timezone-aware local timestamp.
 Forecast = dict[datetime, dict[str, float]]
 
@@ -32,7 +45,18 @@ class WeatherError(Exception):
 
 def build_forecast_url(lat: float, lon: float, days: int, tz: ZoneInfo) -> str:
     """Build the Open-Meteo request URL, pinning units, timezone and forecast length."""
-    raise NotImplementedError
+    query = urlencode(
+        {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(VARIABLES),
+            "forecast_days": days,
+            "timezone": tz.key,
+            "wind_speed_unit": "kmh",
+            "temperature_unit": "celsius",
+        }
+    )
+    return f"{FORECAST_URL}?{query}"
 
 
 def parse_forecast(payload: dict, tz: ZoneInfo) -> Forecast:
@@ -43,7 +67,39 @@ def parse_forecast(payload: dict, tz: ZoneInfo) -> Forecast:
     error reply or unexpected units. Note: Open-Meteo stamps radiation and gusts with the END
     of the hour they describe.
     """
-    raise NotImplementedError
+    if payload.get("error"):
+        raise WeatherError(f"Open-Meteo refused the request: {payload.get('reason', 'no reason')}")
+
+    units = payload.get("hourly_units", {})
+    for variable, expected in EXPECTED_UNITS.items():
+        if variable in units and units[variable] != expected:
+            raise WeatherError(f"{variable} is in {units[variable]!r}, expected {expected!r}")
+
+    hourly = payload["hourly"]
+    forecast: Forecast = {}
+    for index, stamp in enumerate(hourly["time"]):
+        hour = datetime.fromisoformat(stamp).replace(tzinfo=tz)
+        readings = {}
+        for variable, name in VARIABLES.items():
+            values = hourly.get(variable)
+            if values is not None and values[index] is not None:
+                readings[name] = values[index]
+        forecast[hour] = readings
+    return forecast
+
+
+def _default_get(url: str) -> dict:
+    """Plain standard-library request. Any failure becomes a WeatherError."""
+    try:
+        with urlopen(url, timeout=20) as response:
+            return json.load(response)
+    except HTTPError as error:  # Open-Meteo explains refused requests in the reply body
+        try:
+            return json.load(error)
+        except ValueError:
+            raise WeatherError(f"weather service answered HTTP {error.code}") from error
+    except (URLError, TimeoutError, ValueError) as error:
+        raise WeatherError(f"could not get the forecast: {error}") from error
 
 
 def fetch_forecast(
@@ -57,4 +113,5 @@ def fetch_forecast(
 
     It defaults to a plain standard-library request; tests pass in a fake instead.
     """
-    raise NotImplementedError
+    get = http_get or _default_get
+    return parse_forecast(get(build_forecast_url(lat, lon, days, tz)), tz)
