@@ -4,8 +4,22 @@ Defaults live in code. Values saved through the admin page override them. Every 
 here is a placeholder to be tuned against real days.
 """
 
+from dataclasses import dataclass
+from zoneinfo import ZoneInfo
+
 from skyalerts.alerts import AlertDefinition
 from skyalerts.scoring import Factor
+
+@dataclass(frozen=True)
+class Location:
+    """Where the forecast is for."""
+
+    lat: float
+    lon: float
+    tz: ZoneInfo
+
+
+DEFAULT_LOCATION = Location(57.4778, -4.2247, ZoneInfo("Europe/London"))  # Inverness
 
 
 def _ramp(name, zero_at, one_at, weight, hard_min=None, hard_max=None) -> Factor:
@@ -53,3 +67,5 @@ def default_alerts() -> dict[str, AlertDefinition]:
         minimum_score=60,
     )
     return {alert.name: alert for alert in (sun_bathing, stargazing, aurora)}
+
+
