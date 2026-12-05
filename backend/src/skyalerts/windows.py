@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from skyalerts.astro import SkyWindow
+from skyalerts.fetchers.kp import KpForecast
 from skyalerts.fetchers.weather import Forecast
 
 HOUR = timedelta(hours=1)
@@ -42,7 +43,11 @@ class WindowMeasurements:
     measurements: dict[str, float]
 
 
-def assemble_windows(sky: Sequence[SkyWindow], forecast: Forecast) -> list[WindowMeasurements]:
+def assemble_windows(
+    sky: Sequence[SkyWindow],
+    forecast: Forecast,
+    kp: KpForecast | None = None,
+) -> list[WindowMeasurements]:    
     """Build one WindowMeasurements per sky window, in the same order.
 
     Besides the weather readings (see the module note), each window carries the sky facts as
