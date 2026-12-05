@@ -17,6 +17,7 @@ from skyalerts.fetchers.kp import KpForecast
 from skyalerts.fetchers.weather import Forecast
 
 HOUR = timedelta(hours=1)
+KP_BLOCK_HOURS = 3  # Kp is published for three-hour blocks starting 00:00, 03:00... UTC
 
 # Readings that describe a moment: average the stamps at the window's start and end.
 INSTANTANEOUS = (
@@ -43,17 +44,26 @@ class WindowMeasurements:
     measurements: dict[str, float]
 
 
+def _kp_block_start(instant: datetime) -> datetime:
+    """The start of the three-hour Kp block (UTC) that contains `instant` (given in UTC)."""
+    hour = instant.hour - instant.hour % KP_BLOCK_HOURS
+    return instant.replace(hour=hour, minute=0, second=0, microsecond=0)
+
+
 def assemble_windows(
     sky: Sequence[SkyWindow],
     forecast: Forecast,
     kp: KpForecast | None = None,
-) -> list[WindowMeasurements]:    
+) -> list[WindowMeasurements]:
     """Build one WindowMeasurements per sky window, in the same order.
 
     Besides the weather readings (see the module note), each window carries the sky facts as
     sun_altitude_deg, moon_altitude_deg and moon_illumination (0 to 1), plus two derived
     readings: dew_spread_c (temperature minus dew point) and moon_light (the moon's
     illumination while it is above the horizon, otherwise 0).
+
+    If a Kp forecast is given, each window also gets `kp`: the value of the three-hour
+    block (in UTC) that contains the window. It is left out when no block covers it.
     """
     # Look hours up by their UTC instant, so clock changes cannot confuse the arithmetic.
     readings_by_instant = {
@@ -82,6 +92,8 @@ def assemble_windows(
             measurements["dew_spread_c"] = (
                 measurements["temperature_c"] - measurements["dew_point_c"]
             )
+        if kp is not None and _kp_block_start(start) in kp:
+            measurements["kp"] = kp[_kp_block_start(start)]
 
         assembled.append(WindowMeasurements(start=window.start, measurements=measurements))
     return assembled
