@@ -10,10 +10,28 @@ A reading is left out when a stamp it needs is missing.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from skyalerts.astro import SkyWindow
 from skyalerts.fetchers.weather import Forecast
+
+HOUR = timedelta(hours=1)
+
+# Readings that describe a moment: average the stamps at the window's start and end.
+INSTANTANEOUS = (
+    "temperature_c",
+    "feels_like_c",
+    "wind_kmh",
+    "cloud_pct",
+    "cloud_high_pct",
+    "humidity_pct",
+    "dew_point_c",
+    "visibility_m",
+    "uv_index",
+)
+
+# Readings that describe the hour before their stamp: take the stamp at the window's end.
+PRECEDING_HOUR = ("radiation_wm2", "gust_kmh")
 
 
 @dataclass(frozen=True)
@@ -32,4 +50,33 @@ def assemble_windows(sky: Sequence[SkyWindow], forecast: Forecast) -> list[Windo
     readings: dew_spread_c (temperature minus dew point) and moon_light (the moon's
     illumination while it is above the horizon, otherwise 0).
     """
-    raise NotImplementedError
+    # Look hours up by their UTC instant, so clock changes cannot confuse the arithmetic.
+    readings_by_instant = {
+        stamp.astimezone(timezone.utc): readings for stamp, readings in forecast.items()
+    }
+
+    assembled = []
+    for window in sky:
+        start = window.start.astimezone(timezone.utc)
+        at_start = readings_by_instant.get(start, {})
+        at_end = readings_by_instant.get(start + HOUR, {})
+
+        measurements = {
+            "sun_altitude_deg": window.sun_altitude,
+            "moon_altitude_deg": window.moon_altitude,
+            "moon_illumination": window.moon_illumination,
+            "moon_light": window.moon_illumination if window.moon_altitude > 0 else 0.0,
+        }
+        for name in INSTANTANEOUS:
+            if name in at_start and name in at_end:
+                measurements[name] = (at_start[name] + at_end[name]) / 2
+        for name in PRECEDING_HOUR:
+            if name in at_end:
+                measurements[name] = at_end[name]
+        if "temperature_c" in measurements and "dew_point_c" in measurements:
+            measurements["dew_spread_c"] = (
+                measurements["temperature_c"] - measurements["dew_point_c"]
+            )
+
+        assembled.append(WindowMeasurements(start=window.start, measurements=measurements))
+    return assembled
