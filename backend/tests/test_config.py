@@ -27,13 +27,14 @@ PERFECT_STARGAZING = {
     "visibility_m": 30000.0,
 }
 
+PERFECT_AURORA = {**PERFECT_STARGAZING, "kp": 7.0}
 
 def score(alert_name, measurements):
     return score_window(measurements, default_alerts()[alert_name].factors)
 
 
-def test_the_default_alerts_are_sun_bathing_and_stargazing():
-    assert set(default_alerts()) == {"sun_bathing", "stargazing"}
+def test_the_default_alerts_are_sun_bathing_stargazing_and_aurora():
+    assert set(default_alerts()) == {"sun_bathing", "stargazing", "aurora"}
 
 
 def test_each_alert_is_named_after_its_key_and_has_a_sensible_minimum():
@@ -83,3 +84,27 @@ def test_a_disqualifying_condition_zeroes_the_stargazing_score(change):
 def test_a_bright_moon_lowers_the_stargazing_score_without_vetoing_it():
     bright = score("stargazing", {**PERFECT_STARGAZING, "moon_light": 1.0})
     assert default_alerts()["stargazing"].minimum_score < bright < 90
+
+def test_a_perfect_aurora_hour_scores_high():
+    assert score("aurora", PERFECT_AURORA) >= 90
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"kp": 3.0},  # activity too low
+        {"cloud_pct": 95.0},  # overcast
+        {"sun_altitude_deg": 10.0},  # daylight
+        {"dew_spread_c": 0.5},  # fog or dew risk
+    ],
+)
+def test_a_disqualifying_condition_zeroes_the_aurora_score(change):
+    assert score("aurora", {**PERFECT_AURORA, **change}) == 0.0
+
+
+def test_an_aurora_hour_without_a_kp_reading_scores_zero():
+    assert score("aurora", PERFECT_STARGAZING) == 0.0
+
+
+def test_stronger_kp_scores_higher():
+    assert score("aurora", {**PERFECT_AURORA, "kp": 5.0}) < score("aurora", PERFECT_AURORA)

@@ -13,8 +13,20 @@ def _ramp(name, zero_at, one_at, weight, hard_min=None, hard_max=None) -> Factor
     return Factor(name, "ramp", params, weight, hard_min, hard_max)
 
 
+def _night_sky_factors() -> tuple[Factor, ...]:
+    """What makes a good dark sky; stargazing uses it as it is and aurora adds Kp."""
+    return (
+        _ramp("sun_altitude_deg", 0, -18, 0, hard_max=-12),  # dark enough gate
+        _ramp("cloud_pct", 80, 10, 3, hard_max=80),
+        _ramp("cloud_high_pct", 80, 10, 1),
+        _ramp("moon_light", 1.0, 0.0, 1),
+        _ramp("dew_spread_c", 1.0, 4.0, 1, hard_min=1.0),  # fog or dew risk below 1 degree
+        _ramp("visibility_m", 2000, 10000, 1),
+    )
+
+
 def default_alerts() -> dict[str, AlertDefinition]:
-    """The built-in alerts, keyed by name: sun_bathing and stargazing (aurora comes later)."""
+    """The built-in alerts, keyed by name: sun_bathing, stargazing and aurora."""
     sun_bathing = AlertDefinition(
         name="sun_bathing",
         factors=(
@@ -32,14 +44,12 @@ def default_alerts() -> dict[str, AlertDefinition]:
     )
     stargazing = AlertDefinition(
         name="stargazing",
-        factors=(
-            _ramp("sun_altitude_deg", 0, -18, 0, hard_max=-12),  # dark enough gate
-            _ramp("cloud_pct", 80, 10, 3, hard_max=80),
-            _ramp("cloud_high_pct", 80, 10, 1),
-            _ramp("moon_light", 1.0, 0.0, 1),
-            _ramp("dew_spread_c", 1.0, 4.0, 1, hard_min=1.0),  # fog or dew risk below 1 degree
-            _ramp("visibility_m", 2000, 10000, 1),
-        ),
+        factors=_night_sky_factors(),
         minimum_score=60,
     )
-    return {alert.name: alert for alert in (sun_bathing, stargazing)}
+    aurora = AlertDefinition(
+        name="aurora",
+        factors=_night_sky_factors() + (_ramp("kp", 3, 7, 3, hard_min=4),),
+        minimum_score=60,
+    )
+    return {alert.name: alert for alert in (sun_bathing, stargazing, aurora)}
