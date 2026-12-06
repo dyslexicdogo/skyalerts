@@ -11,8 +11,10 @@ from typing import Protocol
 class NotifyError(Exception):
     """A notification could not be delivered."""
 
+
 class NotifyConfigError(ValueError):
     """The notifier is not configured properly (for example a missing environment variable)."""
+
 
 @dataclass(frozen=True)
 class Notification:

@@ -52,7 +52,5 @@ def build_settings(overrides: Mapping[str, object]) -> Settings:
     if "location" in overrides:
         saved = overrides["location"]
         location = Location(saved["lat"], saved["lon"], ZoneInfo(saved["tz"]))
-    alerts = {
-        name: _apply_to_alert(alert, overrides) for name, alert in default_alerts().items()
-    }
+    alerts = {name: _apply_to_alert(alert, overrides) for name, alert in default_alerts().items()}
     return Settings(location=location, alerts=alerts)

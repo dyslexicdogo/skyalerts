@@ -44,7 +44,14 @@ def test_not_due_again_later_the_same_day():
 
 
 def test_due_again_the_next_day():
-    assert due(now=at(8, 7, 0, ), last_run=at(7, 17, 5)) == ["sun_bathing"]
+    assert due(
+        now=at(
+            8,
+            7,
+            0,
+        ),
+        last_run=at(7, 17, 5),
+    ) == ["sun_bathing"]
 
 
 def test_alerts_sharing_a_time_are_both_due_in_schedule_order():

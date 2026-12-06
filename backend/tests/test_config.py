@@ -29,6 +29,7 @@ PERFECT_STARGAZING = {
 
 PERFECT_AURORA = {**PERFECT_STARGAZING, "kp": 7.0}
 
+
 def score(alert_name, measurements):
     return score_window(measurements, default_alerts()[alert_name].factors)
 
@@ -84,6 +85,7 @@ def test_a_disqualifying_condition_zeroes_the_stargazing_score(change):
 def test_a_bright_moon_lowers_the_stargazing_score_without_vetoing_it():
     bright = score("stargazing", {**PERFECT_STARGAZING, "moon_light": 1.0})
     assert default_alerts()["stargazing"].minimum_score < bright < 90
+
 
 def test_a_perfect_aurora_hour_scores_high():
     assert score("aurora", PERFECT_AURORA) >= 90

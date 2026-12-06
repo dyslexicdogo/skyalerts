@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from skyalerts.alerts import AlertDefinition
 from skyalerts.scoring import Factor
 
+
 @dataclass(frozen=True)
 class Location:
     """Where the forecast is for."""
@@ -67,5 +68,3 @@ def default_alerts() -> dict[str, AlertDefinition]:
         minimum_score=60,
     )
     return {alert.name: alert for alert in (sun_bathing, stargazing, aurora)}
-
-
