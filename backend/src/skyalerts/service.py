@@ -9,7 +9,7 @@ from skyalerts.alerts import AlertDefinition, GoodPeriod, describe_period, find_
 from skyalerts.astro import sky_windows
 from skyalerts.fetchers import KpError, KpForecast, WeatherError, fetch_forecast, fetch_kp
 from skyalerts.fetchers.weather import Forecast
-from skyalerts.windows import assemble_windows
+from skyalerts.windows import WindowMeasurements, assemble_windows
 
 FORECAST_DAYS = 4
 NO_WINDOW = "No window in the next 3 days"
@@ -33,6 +33,7 @@ class RunResult:
     generated_at: datetime  # the `now` the run was made for (timezone-aware)
     alerts: dict[str, AlertResult]
     problems: tuple[str, ...]  # one line for each source that could not be fetched
+    windows: tuple[WindowMeasurements, ...] = ()  # the hourly windows that were scored
 
 
 def run_alerts(
@@ -79,4 +80,6 @@ def run_alerts(
         periods = tuple(p for p in find_good_periods(windows, alert) if p.end > now)
         summary = "; ".join(describe_period(p) for p in periods) or NO_WINDOW
         results[name] = AlertResult(name, periods, summary)
-    return RunResult(generated_at=now, alerts=results, problems=tuple(problems))
+    return RunResult(
+        generated_at=now, alerts=results, problems=tuple(problems), windows=tuple(windows)
+    )
