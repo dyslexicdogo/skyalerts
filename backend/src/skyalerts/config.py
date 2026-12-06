@@ -5,9 +5,11 @@ here is a placeholder to be tuned against real days.
 """
 
 from dataclasses import dataclass
+from datetime import time
 from zoneinfo import ZoneInfo
 
 from skyalerts.alerts import AlertDefinition
+from skyalerts.scheduler import ScheduledAlert
 from skyalerts.scoring import Factor
 
 
@@ -68,3 +70,11 @@ def default_alerts() -> dict[str, AlertDefinition]:
         minimum_score=60,
     )
     return {alert.name: alert for alert in (sun_bathing, stargazing, aurora)}
+
+
+# When each alert is checked and, if it found a window, sent. Local time.
+DEFAULT_SCHEDULE: tuple[ScheduledAlert, ...] = (
+    ScheduledAlert("sun_bathing", time(7, 0)),
+    ScheduledAlert("stargazing", time(17, 0)),
+    ScheduledAlert("aurora", time(17, 0)),
+)
