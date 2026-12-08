@@ -7,7 +7,7 @@ rebuilt in cache.py; this module only turns them into HTTP responses.
 from collections.abc import Sequence
 from typing import Protocol
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -23,7 +23,11 @@ class PayloadSource(Protocol):
     def get(self) -> CachedPayload: ...
 
 
-def create_app(cache: PayloadSource, allowed_origins: Sequence[str] = ()) -> FastAPI:
+def create_app(
+    cache: PayloadSource,
+    allowed_origins: Sequence[str] = (),
+    admin: APIRouter | None = None,
+) -> FastAPI:
     """Build the app. Browsers may call it only from `allowed_origins` (none by default)."""
     # The automatic documentation pages are switched off: one public route needs none.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -35,6 +39,8 @@ def create_app(cache: PayloadSource, allowed_origins: Sequence[str] = ()) -> Fas
             allow_methods=["GET"],
             allow_headers=[],
         )
+    if admin is not None:
+        app.include_router(admin)
 
     # These are plain `def`, not `async def`, on purpose: cache.get() can block while it
     # fetches forecasts, and FastAPI runs plain `def` handlers in a worker thread so one slow
