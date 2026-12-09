@@ -14,7 +14,71 @@
     return node;
   }
 
-  function renderAlerts(alerts) {
+    var SVG_NS = "http://www.w3.org/2000/svg";
+  var W = 960;
+  var H = 160;
+  var PLOT_H = 140;
+
+  function svgEl(tag, attrs) {
+    var node = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs).forEach(function (name) {
+      node.setAttribute(name, String(attrs[name]));
+    });
+    return node;
+  }
+
+  function buildChart(key, alert, hours) {
+    var step = W / hours.length;
+    function y(score) {
+      var s = Math.max(0, Math.min(100, score));
+      return PLOT_H - (s / 100) * PLOT_H;
+    }
+    var svg = svgEl("svg", {
+      viewBox: "0 0 " + W + " " + H,
+      role: "img",
+      "aria-label": TITLES[key] + " score for the next " + Math.round(hours.length / 24) + " days",
+      class: "chart",
+    });
+
+    hours.forEach(function (hour, i) {
+      if (hour.is_night) {
+        svg.appendChild(svgEl("rect", { class: "night", x: i * step, y: 0, width: step, height: PLOT_H }));
+      }
+      var when = new Date(hour.start);
+      if (when.getHours() === 0) {
+        var tick = svgEl("text", { class: "tick", x: i * step + 2, y: H - 2 });
+        tick.textContent = when.toLocaleDateString("en-GB", { weekday: "short" });
+        svg.appendChild(tick);
+      }
+    });
+
+    if (typeof alert.minimum_score === "number") {
+      var level = y(alert.minimum_score);
+      svg.appendChild(svgEl("line", { class: "threshold", x1: 0, x2: W, y1: level, y2: level }));
+    }
+
+    var run = [];
+    function flush() {
+      if (run.length === 1) run.push(run[0]); // a lone hour shows as a dot
+      if (run.length > 1) {
+        svg.appendChild(svgEl("polyline", { class: "score-line", points: run.join(" ") }));
+      }
+      run = [];
+    }
+    hours.forEach(function (hour, i) {
+      var score = hour.scores[key];
+      if (score === null || score === undefined) {
+        flush();
+      } else {
+        run.push(((i + 0.5) * step).toFixed(1) + "," + y(score).toFixed(1));
+      }
+    });
+    flush();
+    return svg;
+  }
+
+
+  function renderAlerts(alerts, hours) {
     var box = document.getElementById("alerts");
     box.replaceChildren();
     Object.keys(TITLES).forEach(function (key) {
@@ -24,6 +88,7 @@
       card.appendChild(el("h2", null, TITLES[key]));
       var text = alert.available ? alert.summary : "Not available right now";
       card.appendChild(el("p", "summary", text));
+      if (alert.available && hours.length) card.appendChild(buildChart(key, alert, hours));
       box.appendChild(card);
     });
   }
@@ -40,7 +105,7 @@
         return response.json();
       })
       .then(function (data) {
-        renderAlerts(data.alerts || {});
+        renderAlerts(data.alerts || {}, data.hours || []);
         var problems = data.problems || [];
         showStatus(problems.length ? "Some forecast data is missing." : "");
         document.getElementById("updated").textContent =

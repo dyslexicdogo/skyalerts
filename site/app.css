@@ -6,3 +6,9 @@ main { max-width: 40rem; margin: 0 auto; }
 .summary { margin: 0; }
 #status:empty, #updated:empty { display: none; }
 #updated { font-size: 0.85rem; opacity: 0.7; }
+
+.chart { display: block; width: 100%; height: auto; margin-top: 0.5rem; }
+.night { fill: #8884; }
+.score-line { fill: none; stroke: #2a7fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.threshold { stroke: #8889; stroke-width: 1; stroke-dasharray: 6 4; }
+.tick { font-size: 11px; fill: currentColor; opacity: 0.7; }
