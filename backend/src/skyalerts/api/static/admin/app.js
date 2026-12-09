@@ -31,7 +31,11 @@
       const body = await response.json();
       if (Array.isArray(body.errors) && body.errors.length) {
         return body.errors
-          .map((e) => (e.key ? e.key + ": " : "") + e.message)
+          .map((e) =>
+            e.key && !e.message.startsWith(e.key)
+              ? e.key + ": " + e.message
+              : e.message
+          )
           .join("; ");
       }
       if (typeof body.detail === "string") return body.detail;

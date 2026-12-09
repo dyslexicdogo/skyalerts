@@ -30,14 +30,12 @@ def test_html_has_no_inline_script_style_or_handlers():
     html = read("index.html")
     assert not re.search(r"<script\b(?![^>]*\bsrc=)[^>]*>", html)
     assert "<style" not in html
-    assert not re.search(r'\sstyle\s*=', html)
-    assert not re.search(r'\son[a-z]+\s*=', html, re.IGNORECASE)
+    assert not re.search(r"\sstyle\s*=", html)
+    assert not re.search(r"\son[a-z]+\s*=", html, re.IGNORECASE)
 
 
 def _csp(html: str) -> str:
-    match = re.search(
-        r'<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]+)"', html
-    )
+    match = re.search(r'<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]+)"', html)
     assert match, "CSP meta tag missing"
     return match.group(1)
 
@@ -65,7 +63,8 @@ def test_config_exposes_api_base_on_window():
 
 
 @pytest.mark.parametrize(
-    "banned", ["innerHTML", "outerHTML", "insertAdjacentHTML", "eval(", "new Function", "document.write"]
+    "banned",
+    ["innerHTML", "outerHTML", "insertAdjacentHTML", "eval(", "new Function", "document.write"],
 )
 def test_app_js_avoids_unsafe_apis(banned):
     assert banned not in read("app.js")
