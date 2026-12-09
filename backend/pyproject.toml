@@ -15,6 +15,9 @@ dev = ["pytest>=8", "ruff>=0.5", "httpx2>=2.4"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"skyalerts.api" = ["static/admin/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 
 import uvicorn
 
-from skyalerts.api.app import create_app
+from skyalerts.api.access_env import load_access_settings
+from skyalerts.api.assembly import build_app
 from skyalerts.api.builder import make_settings_builder
 from skyalerts.api.cache import PayloadCache
 from skyalerts.api.env import ApiConfigError, load_allowed_origins, load_server_settings
@@ -29,13 +30,21 @@ def main() -> None:
     try:
         origins = load_allowed_origins()
         server = load_server_settings()
+        access = load_access_settings()
+
     except ApiConfigError as error:
         raise SystemExit(f"Configuration error: {error}") from error
+
+    logging.getLogger(__name__).info(
+        "Admin API %s",
+        "enabled (Cloudflare Access)" if access is not None else "disabled (no Access settings)",
+    )
 
     store = SettingsStore(load_db_path())
     cache = PayloadCache(make_settings_builder(store, _now), _now)
     try:
-        uvicorn.run(create_app(cache, origins), host=server.host, port=server.port)
+        app = build_app(store=store, cache=cache, allowed_origins=origins, access=access)
+        uvicorn.run(app, host=server.host, port=server.port)
     finally:
         store.close()
 
