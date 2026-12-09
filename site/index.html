@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src http://127.0.0.1:8000; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sky alerts</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Sky alerts</h1>
+    <p id="status" role="status">Loading…</p>
+    <div id="alerts"></div>
+    <p id="updated"></p>
+  </main>
+</body>
+</html>
