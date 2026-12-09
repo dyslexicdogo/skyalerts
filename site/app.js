@@ -93,6 +93,45 @@
     });
   }
 
+    function currentHour(hours) {
+    var now = Date.now();
+    for (var i = 0; i < hours.length; i++) {
+      var start = Date.parse(hours[i].start);
+      if (now >= start && now < start + 3600000) return hours[i];
+    }
+    return null;
+  }
+
+  function renderAuroraMap(hours) {
+    var box = document.getElementById("aurora-map");
+    box.replaceChildren();
+    box.appendChild(el("h2", null, "Aurora map, next 30 minutes"));
+    var hour = currentHour(hours);
+    if (!hour) {
+      box.appendChild(el("p", "summary", "The aurora map is unavailable right now."));
+      return;
+    }
+    if (!hour.is_night) {
+      box.appendChild(el("p", "summary", "It's daytime, the aurora map is hidden."));
+      return;
+    }
+    var url = window.SKY_CONFIG.auroraImage;
+    var img = document.createElement("img");
+    img.className = "aurora-image";
+    img.alt = "NOAA 30-minute aurora forecast map of the northern hemisphere";
+    img.src = url;
+    img.addEventListener("error", function () {
+      img.replaceWith(el("p", "summary", "The map could not be loaded."));
+    });
+    box.appendChild(img);
+    var link = el("a", null, "Open the NOAA aurora forecast");
+    link.href = url;
+    link.rel = "noopener noreferrer";
+    var credit = el("p", "credit", "Source: NOAA Space Weather Prediction Center. ");
+    credit.appendChild(link);
+    box.appendChild(credit);
+  }
+
   function showStatus(message) {
     document.getElementById("status").textContent = message;
   }
@@ -106,6 +145,7 @@
       })
       .then(function (data) {
         renderAlerts(data.alerts || {}, data.hours || []);
+        renderAuroraMap(data.hours || []);
         var problems = data.problems || [];
         showStatus(problems.length ? "Some forecast data is missing." : "");
         document.getElementById("updated").textContent =

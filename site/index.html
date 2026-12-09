@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src http://127.0.0.1:8000; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://services.swpc.noaa.gov; connect-src http://127.0.0.1:8000; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sky alerts</title>
   <link rel="stylesheet" href="app.css">
@@ -14,6 +14,7 @@
     <h1>Sky alerts</h1>
     <p id="status" role="status">Loading…</p>
     <div id="alerts"></div>
+    <section id="aurora-map" class="card"></section>
     <p id="updated"></p>
   </main>
 </body>
