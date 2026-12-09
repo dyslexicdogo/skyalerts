@@ -26,7 +26,47 @@
       : el("td", "\u2014", "muted");
   }
 
-  function render(state) {
+    async function describeFailure(response) {
+    try {
+      const body = await response.json();
+      if (Array.isArray(body.errors) && body.errors.length) {
+        return body.errors
+          .map((e) => (e.key ? e.key + ": " : "") + e.message)
+          .join("; ");
+      }
+      if (typeof body.detail === "string") return body.detail;
+      if (typeof body.message === "string") return body.message;
+    } catch (err) {
+      // body was not JSON; fall through
+    }
+    return "HTTP " + response.status;
+  }
+
+  async function revertSetting(key, button, status) {
+    status.className = "status";
+    status.textContent = "";
+    button.disabled = true;
+    try {
+      const response = await fetch(url + "/" + encodeURIComponent(key), {
+        method: "DELETE",
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      });
+      if (!response.ok) {
+        status.className = "status error";
+        status.textContent = "Not reverted: " + (await describeFailure(response));
+        return;
+      }
+      render(await response.json(), "Reverted " + key + " to its default.");
+    } catch (err) {
+      status.className = "status error";
+      status.textContent = "Could not revert: " + err.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function render(state, message) {
     const keys = Array.from(
       new Set([
         ...Object.keys(state.defaults),
@@ -35,27 +75,132 @@
       ])
     ).sort();
 
+    const status = el("p", message || "", "status");
+
     const head = el("tr");
-    for (const title of ["Setting", "Default", "Override", "Effective"]) {
+    for (const title of ["Setting", "Default", "Override", "Effective", "New value (JSON)", ""]) {
       head.append(el("th", title));
     }
     const thead = el("thead");
     thead.append(head);
 
+    const fields = {};
     const tbody = el("tbody");
     for (const key of keys) {
       const overridden = has(state.overrides, key);
+      const initial = overridden
+        ? JSON.stringify(state.overrides[key])
+        : has(state.effective, key)
+        ? JSON.stringify(state.effective[key])
+        : "";
+
+      const input = el("input");
+      input.type = "text";
+      input.value = initial;
+      input.spellcheck = false;
+      input.setAttribute("aria-label", "New value for " + key);
+      const errorNode = el("div", "", "error");
+      const inputCell = el("td");
+      inputCell.append(input, errorNode);
+      fields[key] = { input, errorNode, initial };
+
+      const revertCell = el("td");
+      if (overridden) {
+        const revert = el("button", "Revert");
+        revert.type = "button";
+        revert.setAttribute("aria-label", "Revert " + key + " to its default");
+        revert.addEventListener("click", () => revertSetting(key, revert, status));
+        revertCell.append(revert);
+      }
+
       const row = el("tr");
       row.append(el("td", key, overridden ? "overridden" : ""));
       row.append(cell(state.defaults, key, "muted"));
       row.append(cell(state.overrides, key, ""));
       row.append(cell(state.effective, key, ""));
+      row.append(inputCell);
+      row.append(revertCell);
       tbody.append(row);
     }
 
     const table = el("table");
     table.append(thead, tbody);
-    app.replaceChildren(el("h1", "Sky alerts settings"), table);
+
+    const save = el("button", "Save changes");
+    save.type = "button";
+    save.addEventListener("click", () => saveChanges(fields, save, status));
+
+    app.replaceChildren(el("h1", "Sky alerts settings"), table, save, status);
+  }
+
+  function clearErrors(fields) {
+    for (const key of Object.keys(fields)) fields[key].errorNode.textContent = "";
+  }
+
+  async function saveChanges(fields, button, status) {
+    clearErrors(fields);
+    status.className = "status";
+    status.textContent = "";
+
+    const changes = {};
+    let localErrors = 0;
+    for (const [key, field] of Object.entries(fields)) {
+      const text = field.input.value.trim();
+      if (text === field.initial) continue;
+      if (text === "") {
+        field.errorNode.textContent = 'Enter a JSON value, e.g. 5, "text", true or null.';
+        localErrors += 1;
+        continue;
+      }
+      try {
+        changes[key] = JSON.parse(text);
+      } catch (err) {
+        field.errorNode.textContent = "Not valid JSON: strings need double quotes.";
+        localErrors += 1;
+      }
+    }
+
+    if (localErrors > 0) {
+      status.className = "status error";
+      status.textContent = "Fix the errors shown, then save again.";
+      return;
+    }
+    if (Object.keys(changes).length === 0) {
+      status.textContent = "Nothing to change.";
+      return;
+    }
+
+    button.disabled = true;
+    try {
+      const response = await fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ changes }),
+      });
+
+      if (response.status === 422) {
+        const body = await response.json();
+        const unplaced = [];
+        for (const item of body.errors || []) {
+          if (has(fields, item.key)) fields[item.key].errorNode.textContent = item.message;
+          else unplaced.push(item.key + ": " + item.message);
+        }
+        status.className = "status error";
+        status.textContent = "Not saved: fix the errors shown." +
+          (unplaced.length ? " " + unplaced.join("; ") : "");
+        return;
+      }
+      if (!response.ok) throw new Error("HTTP " + response.status);
+
+      const count = Object.keys(changes).length;
+      render(await response.json(), "Saved " + count + (count === 1 ? " setting." : " settings."));
+    } catch (err) {
+      status.className = "status error";
+      status.textContent = "Could not save: " + err.message;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function load() {

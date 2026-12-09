@@ -58,3 +58,20 @@ button {
 .status {
   min-height: 1.5rem;
 }
+
+.error {
+  font-size: 0.85rem;
+}
+
+.status.error {
+  font-size: 1rem;
+}
+
+.status.ok {
+  color: inherit;
+}
+
+button[disabled] {
+  cursor: progress;
+  opacity: 0.6;
+}
