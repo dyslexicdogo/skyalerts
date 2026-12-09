@@ -1,4 +1,5 @@
 """The admin page and its script, served behind the same authorizer as the admin API."""
+
 from collections.abc import Callable
 from importlib import resources
 
@@ -15,8 +16,10 @@ _HEADERS = {
 
 
 def _read(name: str) -> str:
-    return resources.files("skyalerts.api").joinpath("static", "admin", name).read_text(
-        encoding="utf-8"
+    return (
+        resources.files("skyalerts.api")
+        .joinpath("static", "admin", name)
+        .read_text(encoding="utf-8")
     )
 
 

@@ -3,7 +3,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from skyalerts.api import assembly
 from skyalerts.api.access_env import AccessSettings
+from skyalerts.api.admin_page import load_admin_html, load_admin_script, load_admin_style
 from skyalerts.api.assembly import build_app
 from skyalerts.store.db import SettingsStore
 
@@ -66,3 +68,21 @@ def test_without_access_settings_admin_page_is_not_mounted(store):
 
 def test_with_access_settings_admin_page_rejects_request_without_token(store):
     assert _client(store, ACCESS).get("/admin").status_code == 401
+
+
+def test_admin_page_router_is_given_the_packaged_html_script_and_style(store, monkeypatch):
+    seen = {}
+    real = assembly.create_admin_page_router
+
+    def spy(authorize, html, script="", style=""):
+        seen.update(html=html, script=script, style=style)
+        return real(authorize, html, script, style)
+
+    monkeypatch.setattr(assembly, "create_admin_page_router", spy)
+    _client(store, ACCESS)
+
+    assert seen == {
+        "html": load_admin_html(),
+        "script": load_admin_script(),
+        "style": load_admin_style(),
+    }

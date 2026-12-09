@@ -1,4 +1,5 @@
 """Assemble the FastAPI app. The admin router exists only when Access is configured."""
+
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -11,6 +12,7 @@ from skyalerts.api.admin_page import (
     create_admin_page_router,
     load_admin_html,
     load_admin_script,
+    load_admin_style,
 )
 from skyalerts.api.app import create_app
 from skyalerts.api.cache import PayloadCache
@@ -38,6 +40,8 @@ def build_app(
         router = APIRouter()
         router.include_router(create_admin_router(store, cache.invalidate, authorize))
         router.include_router(
-            create_admin_page_router(authorize, load_admin_html(), load_admin_script())
+            create_admin_page_router(
+                authorize, load_admin_html(), load_admin_script(), load_admin_style()
+            )
         )
     return create_app(cache, allowed_origins, admin=router)

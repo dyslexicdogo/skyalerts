@@ -1,4 +1,5 @@
 """Assemble the FastAPI app. The admin router exists only when Access is configured."""
+
 from collections.abc import Callable, Sequence
 from typing import Any
 

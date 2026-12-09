@@ -1,4 +1,5 @@
 """The admin page: one HTML document served at /admin behind the same authorizer."""
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 
@@ -55,6 +56,7 @@ def test_bundled_page_is_a_real_document_that_calls_the_admin_api():
 
 
 SCRIPT = "document.title = 'x';"
+
 
 def _client(authorize):
     app = FastAPI()

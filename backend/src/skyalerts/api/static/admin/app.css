@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light dark;
+  --gap: 0.75rem;
+  --muted: #6b7280;
+  --error: #b91c1c;
+  --border: #9ca3af;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--gap);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+input[type="text"],
+input[type="number"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem;
+}
+
+button {
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.overridden {
+  font-weight: 600;
+}
+
+.error {
+  color: var(--error);
+}
+
+.status {
+  min-height: 1.5rem;
+}
