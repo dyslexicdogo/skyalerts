@@ -68,7 +68,7 @@ def setup():
 
 def test_get_returns_defaults_overrides_and_effective_values(setup):
     body = setup.client.get(SETTINGS).json()
-    assert set(body) == {"defaults", "overrides", "effective"}
+    assert set(body) == {"defaults", "overrides", "effective", "labels"}
     assert body["defaults"] == editable_defaults()
     assert body["overrides"] == {}
     assert body["effective"] == editable_defaults()

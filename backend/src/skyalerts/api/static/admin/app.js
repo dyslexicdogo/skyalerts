@@ -46,6 +46,21 @@
     return "HTTP " + response.status;
   }
 
+    // Section and label for a key. Falls back to Other plus the raw key if the API sent none.
+  function describe(state, key) {
+    const info = state.labels && state.labels[key];
+    return info || { section: "Other", label: key, order: [9, 0, key, 0, ""] };
+  }
+
+  // Compare the order arrays element by element (numbers and strings both occur).
+  function compareOrder(a, b) {
+    for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+      if (a[i] === b[i]) continue;
+      return a[i] < b[i] ? -1 : 1;
+    }
+    return 0;
+  }
+
   async function revertSetting(key, button, status) {
     status.className = "status";
     status.textContent = "";
@@ -81,16 +96,20 @@
 
     const status = el("p", message || "", "status");
 
-    const head = el("tr");
-    for (const title of ["Setting", "Default", "Override", "Effective", "New value (JSON)", ""]) {
-      head.append(el("th", title));
-    }
-    const thead = el("thead");
-    thead.append(head);
-
-    const fields = {};
-    const tbody = el("tbody");
+        const fields = {};
+    const bySection = new Map();
     for (const key of keys) {
+      const info = describe(state, key);
+      if (!bySection.has(info.section)) {
+        bySection.set(info.section, { order: info.order, rows: [] });
+      }
+      bySection.get(info.section).rows.push({ key, info });
+    }
+    const sections = Array.from(bySection.entries()).sort((a, b) =>
+      compareOrder(a[1].order, b[1].order)
+    );
+
+    function buildRow(key, info) {
       const overridden = has(state.overrides, key);
       const initial = overridden
         ? JSON.stringify(state.overrides[key])
@@ -102,7 +121,7 @@
       input.type = "text";
       input.value = initial;
       input.spellcheck = false;
-      input.setAttribute("aria-label", "New value for " + key);
+      input.setAttribute("aria-label", "New value for " + info.label);
       const errorNode = el("div", "", "error");
       const inputCell = el("td");
       inputCell.append(input, errorNode);
@@ -112,29 +131,47 @@
       if (overridden) {
         const revert = el("button", "Revert");
         revert.type = "button";
-        revert.setAttribute("aria-label", "Revert " + key + " to its default");
+        revert.setAttribute("aria-label", "Revert " + info.label + " to its default");
         revert.addEventListener("click", () => revertSetting(key, revert, status));
         revertCell.append(revert);
       }
 
+      const name = el("td", info.label, overridden ? "overridden" : "");
+      name.title = key; // the raw key stays one hover away
       const row = el("tr");
-      row.append(el("td", key, overridden ? "overridden" : ""));
+      row.append(name);
       row.append(cell(state.defaults, key, "muted"));
       row.append(cell(state.overrides, key, ""));
       row.append(cell(state.effective, key, ""));
       row.append(inputCell);
       row.append(revertCell);
-      tbody.append(row);
+      return row;
     }
 
-    const table = el("table");
+    const blocks = [];
+    for (const [section, group] of sections) {
+      group.rows.sort((a, b) => compareOrder(a.info.order, b.info.order));
+
+      const head = el("tr");
+      for (const title of ["Setting", "Default", "Override", "Effective", "New value (JSON)", ""]) {
+        head.append(el("th", title));
+      }
+      const thead = el("thead");
+      thead.append(head);
+      const tbody = el("tbody");
+      for (const { key, info } of group.rows) tbody.append(buildRow(key, info));
+
+      const table = el("table");
+      table.append(thead, tbody);
+      blocks.push(el("h2", section), table);
+    }
     table.append(thead, tbody);
 
     const save = el("button", "Save changes");
     save.type = "button";
     save.addEventListener("click", () => saveChanges(fields, save, status));
 
-    app.replaceChildren(el("h1", "Sky alerts settings"), table, save, status);
+    app.replaceChildren(el("h1", "Sky alerts settings"), ...blocks, save, status);
   }
 
   function clearErrors(fields) {

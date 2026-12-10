@@ -15,6 +15,8 @@ from fastapi.responses import JSONResponse
 from skyalerts.editable import SettingError, editable_defaults, validate_override
 from skyalerts.store.db import SettingsStore
 
+from skyalerts.api.labels import describe_key
+
 NO_STORE = {"Cache-Control": "no-store"}
 BAD_BODY = 'the body must be {"changes": {"<key>": <value>, ...}} with at least one change'
 
@@ -23,16 +25,27 @@ def _reply(content: object, status_code: int = 200) -> JSONResponse:
     """Every admin answer is private: nothing may keep a copy."""
     return JSONResponse(content, status_code=status_code, headers=NO_STORE)
 
+def _describe(key: str) -> dict[str, object]:
+    described = describe_key(key)
+    return {
+        "section": described.section,
+        "label": described.label,
+        "order": list(described.order),
+    }
 
 def _state(overrides: Mapping[str, object]) -> dict[str, object]:
     defaults = editable_defaults()
+    effective = {key: overrides.get(key, value) for key, value in defaults.items()}
+    # A saved null is a real value (it removes a limit), so look the key up rather than
+    # testing the value. Saved keys that match nothing in the defaults are not effective.
+    keys = {*defaults, *overrides}
     return {
         "defaults": defaults,
         "overrides": dict(overrides),
-        # A saved null is a real value (it removes a limit), so look the key up rather than
-        # testing the value. Saved keys that match nothing in the defaults are not effective.
-        "effective": {key: overrides.get(key, value) for key, value in defaults.items()},
-    }
+        "effective": effective,
+        "labels": {key: _describe(key) for key in keys},
+    }   
+
 
 
 def _check(key: str, value: object, saved: Mapping[str, object]) -> str | None:
