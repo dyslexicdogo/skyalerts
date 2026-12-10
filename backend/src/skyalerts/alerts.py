@@ -21,6 +21,10 @@ class AlertDefinition:
     first_hour: int = 0  # earliest local start hour considered (inclusive)
     last_hour: int = 23  # latest local start hour considered (inclusive)
 
+    def considers_hour(self, hour: int) -> bool:
+        """True when the hour falls inside the allowed hours (inclusive both ends)."""
+        return self.first_hour <= hour <= self.last_hour
+
 
 @dataclass(frozen=True)
 class GoodPeriod:

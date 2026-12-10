@@ -108,3 +108,17 @@ def test_a_period_past_midnight_names_the_second_day():
 def test_the_best_score_is_rounded_to_a_whole_number(best_score, expected):
     text = describe_period(period(local(5, 21), local(5, 22), best_score))
     assert text.endswith(f"(best {expected})")
+
+
+@pytest.mark.parametrize(
+    ("hour", "expected"),
+    [(9, False), (10, True), (13, True), (16, True), (17, False)],
+)
+def test_considers_hour_is_inclusive_at_both_ends(hour, expected):
+    alert = AlertDefinition("test", (), 0.5, first_hour=10, last_hour=16)
+    assert alert.considers_hour(hour) is expected
+
+
+def test_considers_hour_defaults_to_the_whole_day():
+    alert = AlertDefinition("test", (), 0.5)
+    assert all(alert.considers_hour(h) for h in range(24))

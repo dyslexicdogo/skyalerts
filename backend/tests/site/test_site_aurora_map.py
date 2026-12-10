@@ -14,9 +14,7 @@ def read(name: str) -> str:
 
 def _directive(name: str) -> list[str]:
     html = read("index.html")
-    match = re.search(
-        r'<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]+)"', html
-    )
+    match = re.search(r'<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]+)"', html)
     assert match, "CSP meta tag missing"
     for part in match.group(1).split(";"):
         tokens = part.split()
