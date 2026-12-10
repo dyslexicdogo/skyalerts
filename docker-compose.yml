@@ -1,0 +1,27 @@
+services:
+  loop:
+    build: ./backend
+    command: ["python", "-m", "skyalerts"]
+    env_file: .env
+    environment:
+      SKYALERTS_DB_PATH: /data/skyalerts.db
+    volumes:
+      - skyalerts-data:/data
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    command: ["python", "-m", "skyalerts.api"]
+    env_file: .env
+    environment:
+      SKYALERTS_DB_PATH: /data/skyalerts.db
+      SKYALERTS_API_HOST: 0.0.0.0
+      SKYALERTS_API_PORT: "8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - skyalerts-data:/data
+    restart: unless-stopped
+
+volumes:
+  skyalerts-data:
