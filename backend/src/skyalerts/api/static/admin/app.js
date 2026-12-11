@@ -202,7 +202,7 @@
 
       const table = el("table");
       table.append(thead, tbody);
-      const block = el("div", "", "section");
+      const block = el("div", "", section === "General" ? "section section-general" : "section");
       block.append(el("h2", section), table);
       blocks.push(block);
     }
