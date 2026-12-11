@@ -165,7 +165,6 @@
       table.append(thead, tbody);
       blocks.push(el("h2", section), table);
     }
-    table.append(thead, tbody);
 
     const save = el("button", "Save changes");
     save.type = "button";
