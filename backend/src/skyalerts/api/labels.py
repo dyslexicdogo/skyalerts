@@ -55,6 +55,7 @@ def _unitise(name: str) -> str:
         return f"{' '.join(words[:-1])} ({UNIT_WORDS[words[-1]]})"
     return " ".join(words)
 
+
 def _humanise(name: str) -> str:
     text = _unitise(name)
     return text[:1].upper() + text[1:]  # not .capitalize(): it would lowercase W/m² and °C
