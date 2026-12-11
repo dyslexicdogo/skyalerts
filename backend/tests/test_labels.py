@@ -36,7 +36,7 @@ def test_factor_param():
 def test_location_goes_to_general():
     d = describe_key("location")
     assert d.section == "General"
-    assert d.label == "Location (lat, lon, timezone)"
+    assert d.label == "Home location"
 
 
 def test_unknown_key_still_shown_in_other():

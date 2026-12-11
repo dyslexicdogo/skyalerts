@@ -42,7 +42,7 @@ def _other(key: str) -> Described:
 def describe_key(key: str) -> Described:
     parts = key.split(".")
     if key == "location":
-        return Described("General", "Location (lat, lon, timezone)", (GENERAL_RANK, 0, "", 0, ""))
+        return Described("General", "Home location", (GENERAL_RANK, 0, "", 0, ""))
 
     if parts[0] == "alert" and len(parts) == 3 and parts[2] in ALERT_LABELS:
         _, alert, field = parts

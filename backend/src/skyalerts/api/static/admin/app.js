@@ -117,23 +117,64 @@
         ? JSON.stringify(state.effective[key])
         : "";
 
-      const input = el("input");
-      input.type = "text";
-      input.value = initial;
-      input.spellcheck = false;
-      input.setAttribute("aria-label", "New value for " + info.label);
       const errorNode = el("div", "", "error");
       const inputCell = el("td");
-      inputCell.append(input, errorNode);
-      fields[key] = { input, errorNode, initial };
 
-      const revertCell = el("td");
+      if (key === "location") {
+        let loc = {};
+        try { loc = JSON.parse(initial || "{}"); } catch (err) { /* leave blank */ }
+        const part = (label, value, type) => {
+          const i = el("input");
+          i.type = type;
+          if (type === "number") i.step = "any";
+          i.value = value ?? "";
+          i.spellcheck = false;
+          const wrap = el("label", label);
+          wrap.append(i);
+          inputCell.append(wrap);
+          return i;
+        };
+        const latIn = part("Latitude", loc.lat, "number");
+        const lonIn = part("Longitude", loc.lon, "number");
+        const tzIn = part("Time zone", loc.tz, "text");
+        inputCell.append(errorNode);
+
+        const compose = () =>
+          JSON.stringify({
+            lat: Number(latIn.value),
+            lon: Number(lonIn.value),
+            tz: tzIn.value.trim(),
+          });
+        const check = () => {
+          const lat = Number(latIn.value);
+          const lon = Number(lonIn.value);
+          if (latIn.value.trim() === "" || !(lat >= -90 && lat <= 90)) return "Latitude must be between -90 and 90.";
+          if (lonIn.value.trim() === "" || !(lon >= -180 && lon <= 180)) return "Longitude must be between -180 and 180.";
+          if (tzIn.value.trim() === "") return "Enter a time zone, e.g. Europe/London.";
+          return "";
+        };
+        fields[key] = {
+          input: { get value() { return compose(); } },
+          errorNode,
+          initial: compose(),
+          check,
+        };
+      } else {
+        const input = el("input");
+        input.type = "text";
+        input.value = initial;
+        input.spellcheck = false;
+        input.setAttribute("aria-label", "New value for " + info.label);
+        inputCell.append(input, errorNode);
+        fields[key] = { input, errorNode, initial };
+      }
+
       if (overridden) {
         const revert = el("button", "Revert");
         revert.type = "button";
         revert.setAttribute("aria-label", "Revert " + info.label + " to its default");
         revert.addEventListener("click", () => revertSetting(key, revert, status));
-        revertCell.append(revert);
+        inputCell.append(revert);
       }
 
       const name = el("td", info.label, overridden ? "overridden" : "");
@@ -141,10 +182,8 @@
       const row = el("tr");
       row.append(name);
       row.append(cell(state.defaults, key, "muted"));
-      row.append(cell(state.overrides, key, ""));
       row.append(cell(state.effective, key, ""));
       row.append(inputCell);
-      row.append(revertCell);
       return row;
     }
 
@@ -153,7 +192,7 @@
       group.rows.sort((a, b) => compareOrder(a.info.order, b.info.order));
 
       const head = el("tr");
-      for (const title of ["Setting", "Default", "Override", "Effective", "New value (JSON)", ""]) {
+      for (const title of ["Setting", "Default", "Current", "Update"]) {
         head.append(el("th", title));
       }
       const thead = el("thead");
@@ -163,14 +202,18 @@
 
       const table = el("table");
       table.append(thead, tbody);
-      blocks.push(el("h2", section), table);
+      const block = el("div", "", "section");
+      block.append(el("h2", section), table);
+      blocks.push(block);
     }
 
     const save = el("button", "Save changes");
     save.type = "button";
     save.addEventListener("click", () => saveChanges(fields, save, status));
 
-    app.replaceChildren(el("h1", "Sky alerts settings"), ...blocks, save, status);
+    const grid = el("div", "", "sections");
+    grid.append(...blocks);
+    app.replaceChildren(el("h1", "Sky alerts settings"), grid, save, status);
   }
 
   function clearErrors(fields) {
@@ -187,6 +230,14 @@
     for (const [key, field] of Object.entries(fields)) {
       const text = field.input.value.trim();
       if (text === field.initial) continue;
+      if (field.check) {
+        const msg = field.check();
+        if (msg) {
+          field.errorNode.textContent = msg;
+          localErrors += 1;
+          continue;
+        }
+      }
       if (text === "") {
         field.errorNode.textContent = 'Enter a JSON value, e.g. 5, "text", true or null.';
         localErrors += 1;

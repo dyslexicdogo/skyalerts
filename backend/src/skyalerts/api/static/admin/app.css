@@ -43,9 +43,20 @@ body {
 }
 
 main {
-  max-width: 60rem;
+  max-width: 90rem;
   margin: 0 auto;
   padding: calc(var(--gap) * 1.5) var(--gap);
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.section {
+  min-width: 0;
 }
 
 h1,
@@ -76,6 +87,13 @@ td {
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
+}
+
+td label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
 }
 
 th {
