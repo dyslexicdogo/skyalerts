@@ -19,11 +19,12 @@ def test_site_file_exists(name):
 
 def test_html_links_stylesheet_and_loads_both_scripts_deferred():
     html = read("index.html")
-    assert re.search(r'<link[^>]+rel="stylesheet"[^>]+href="app\.css"', html)
+    # An optional ?v=N cache-bust suffix is allowed on local files.
+    assert re.search(r'<link[^>]+rel="stylesheet"[^>]+href="app\.css(\?v=\d+)?"', html)
     scripts = re.findall(r"<script\b[^>]*>", html)
     assert len(scripts) == 2
-    assert 'src="config.js"' in scripts[0] and "defer" in scripts[0]
-    assert 'src="app.js"' in scripts[1] and "defer" in scripts[1]
+    assert re.search(r'src="config\.js(\?v=\d+)?"', scripts[0]) and "defer" in scripts[0]
+    assert re.search(r'src="app\.js(\?v=\d+)?"', scripts[1]) and "defer" in scripts[1]
 
 
 def test_html_has_no_inline_script_style_or_handlers():
