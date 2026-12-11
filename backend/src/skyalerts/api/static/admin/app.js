@@ -253,6 +253,7 @@
       if (!response.ok) throw new Error("HTTP " + response.status);
       render(await response.json());
     } catch (err) {
+      console.error(err);
       app.replaceChildren(el("p", "Could not load settings: " + err.message, "error"));
     }
   }
