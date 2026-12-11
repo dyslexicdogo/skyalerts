@@ -27,6 +27,10 @@
     return node;
   }
 
+    function hourIndex(iso, firstMs) {
+    return Math.round((Date.parse(iso) - firstMs) / 3600000);
+  }
+
   function buildChart(key, alert, hours) {
     var step = W / hours.length;
     function y(score) {
@@ -52,6 +56,15 @@
       }
     });
 
+    var firstMs = Date.parse(hours[0].start);
+    (alert.periods || []).forEach(function (period) {
+      var from = Math.max(0, hourIndex(period.start, firstMs));
+      var to = Math.min(hours.length, hourIndex(period.end, firstMs));
+      if (to > from) {
+        svg.appendChild(svgEl("rect", { class: "window", x: from * step, y: 0, width: (to - from) * step, height: PLOT_H }));
+      }
+    });
+
     if (typeof alert.minimum_score === "number") {
       var level = y(alert.minimum_score);
       svg.appendChild(svgEl("line", { class: "threshold", x1: 0, x2: W, y1: level, y2: level }));
@@ -74,6 +87,12 @@
       }
     });
     flush();
+    (alert.periods || []).forEach(function (period) {
+      var best = hourIndex(period.best_start, firstMs);
+      if (best >= 0 && best < hours.length) {
+        svg.appendChild(svgEl("circle", { class: "best-dot", cx: (best + 0.5) * step, cy: y(period.best_score), r: 5 }));
+      }
+    });
     return svg;
   }
 
