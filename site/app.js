@@ -31,7 +31,7 @@
     return Math.round((Date.parse(iso) - firstMs) / 3600000);
   }
 
-  function buildChart(key, alert, hours) {
+  function buildChart(key, alert, hours, readout) {
     var step = W / hours.length;
     function y(score) {
       var s = Math.max(0, Math.min(100, score));
@@ -49,9 +49,16 @@
         svg.appendChild(svgEl("rect", { class: "night", x: i * step, y: 0, width: step, height: PLOT_H }));
       }
       var when = new Date(hour.start);
-      if (when.getHours() === 0) {
-        var tick = svgEl("text", { class: "tick", x: i * step + 2, y: H - 2 });
-        tick.textContent = when.toLocaleDateString("en-GB", { weekday: "short" });
+      if (when.getHours() === 12) {
+        var narrow = W < 500;
+        var tick = svgEl("text", {
+          class: "tick",
+          x: (i + 0.5) * step,
+          y: H - 2,
+          "text-anchor": "middle"
+        });
+        var day = when.toLocaleDateString("en-GB", { weekday: "short" });
+        tick.textContent = narrow ? day : day + " noon";
         svg.appendChild(tick);
       }
     });
@@ -87,11 +94,26 @@
       }
     });
     flush();
+    var bestAt = {};
     (alert.periods || []).forEach(function (period) {
       var best = hourIndex(period.best_start, firstMs);
       if (best >= 0 && best < hours.length) {
+        bestAt[best] = true;
         svg.appendChild(svgEl("circle", { class: "best-dot", cx: (best + 0.5) * step, cy: y(period.best_score), r: 5 }));
       }
+    });
+
+    hours.forEach(function (hour, i) {
+      var score = hour.scores[key];
+      var when = new Date(hour.start).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+      var text = when + ": " + (score === null || score === undefined ? "no score" : Math.round(score));
+      if (bestAt[i]) text += " (best of window)";
+      var hit = svgEl("rect", { class: "hit", x: i * step, y: 0, width: step, height: PLOT_H });
+      var tip = svgEl("title", {});
+      tip.textContent = text;
+      hit.appendChild(tip);
+      hit.addEventListener("click", function () { readout.textContent = text; });
+      svg.appendChild(hit);
     });
     return svg;
   }
@@ -107,7 +129,11 @@
       card.appendChild(el("h2", null, TITLES[key]));
       var text = alert.available ? alert.summary : "Not available right now";
       card.appendChild(el("p", "summary", text));
-      if (alert.available && hours.length) card.appendChild(buildChart(key, alert, hours));
+      if (alert.available && hours.length) {
+        var readout = el("p", "readout");
+        card.appendChild(buildChart(key, alert, hours, readout));
+        card.appendChild(readout);
+      }
       box.appendChild(card);
     });
   }
@@ -170,7 +196,8 @@
         document.getElementById("updated").textContent =
           "Updated " + new Date(data.generated_at).toLocaleString("en-GB");
       })
-      .catch(function () {
+      .catch(function (err) {
+        console.error(err);
         showStatus("Could not load the forecast. Try again later.");
       });
   }

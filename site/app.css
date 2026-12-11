@@ -45,3 +45,23 @@ main { max-width: 40rem; margin: 0 auto; }
 
 .window { fill: var(--window); }
 .best-dot { fill: var(--accent); stroke: var(--card-bg); stroke-width: 2; }
+.hit { fill: transparent; pointer-events: all; }
+
+.hit { fill: transparent; }
+.hit:hover { fill: var(--window); }
+
+
+.score-line, .threshold { vector-effect: non-scaling-stroke; }
+
+.summary { line-height: 1.4; overflow-wrap: anywhere; }
+
+@media (max-width: 40rem) {
+  body { padding: 0.5rem; }
+  h1 { font-size: 1.5rem; margin: 0.5rem 0; }
+  .card { padding: 0.6rem 0.75rem; margin: 0.5rem 0; }
+  .tick { font-size: 24px; }
+  .best-dot { r: 9px; stroke-width: 3; }
+}
+
+.hit { cursor: pointer; }
+.readout { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--muted); min-height: 1.2em; }
