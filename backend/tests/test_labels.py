@@ -19,8 +19,12 @@ def test_factor_weight():
 
 
 def test_factor_limits():
-    assert describe_key("factor.stargazing.cloud_cover.hard_min").label == "Cloud cover: hard minimum"
-    assert describe_key("factor.stargazing.cloud_cover.hard_max").label == "Cloud cover: hard maximum"
+    assert (
+        describe_key("factor.stargazing.cloud_cover.hard_min").label == "Cloud cover: hard minimum"
+    )
+    assert (
+        describe_key("factor.stargazing.cloud_cover.hard_max").label == "Cloud cover: hard maximum"
+    )
 
 
 def test_factor_param():
@@ -43,8 +47,7 @@ def test_unknown_key_still_shown_in_other():
 
 def test_alert_fields_sort_before_factors():
     assert (
-        describe_key("alert.aurora.last_hour").order
-        < describe_key("factor.aurora.kp.weight").order
+        describe_key("alert.aurora.last_hour").order < describe_key("factor.aurora.kp.weight").order
     )
 
 

@@ -12,10 +12,9 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import JSONResponse
 
+from skyalerts.api.labels import describe_key
 from skyalerts.editable import SettingError, editable_defaults, validate_override
 from skyalerts.store.db import SettingsStore
-
-from skyalerts.api.labels import describe_key
 
 NO_STORE = {"Cache-Control": "no-store"}
 BAD_BODY = 'the body must be {"changes": {"<key>": <value>, ...}} with at least one change'
@@ -25,6 +24,7 @@ def _reply(content: object, status_code: int = 200) -> JSONResponse:
     """Every admin answer is private: nothing may keep a copy."""
     return JSONResponse(content, status_code=status_code, headers=NO_STORE)
 
+
 def _describe(key: str) -> dict[str, object]:
     described = describe_key(key)
     return {
@@ -32,6 +32,7 @@ def _describe(key: str) -> dict[str, object]:
         "label": described.label,
         "order": list(described.order),
     }
+
 
 def _state(overrides: Mapping[str, object]) -> dict[str, object]:
     defaults = editable_defaults()
@@ -44,8 +45,7 @@ def _state(overrides: Mapping[str, object]) -> dict[str, object]:
         "overrides": dict(overrides),
         "effective": effective,
         "labels": {key: _describe(key) for key in keys},
-    }   
-
+    }
 
 
 def _check(key: str, value: object, saved: Mapping[str, object]) -> str | None:
