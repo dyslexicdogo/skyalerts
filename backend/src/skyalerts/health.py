@@ -1,12 +1,16 @@
 """Loop health: is the latest snapshot recent enough to trust the loop is alive."""
 
+import logging
 import sys
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from skyalerts.snapshot import Snapshot, load_latest
 from skyalerts.store.db import SettingsStore
 from skyalerts.wiring import load_db_path
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_MAX_AGE = timedelta(hours=16)
 
@@ -41,3 +45,59 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def should_restart(
+    snapshot: Snapshot | None,
+    started_at: datetime,
+    now: datetime,
+    max_age: timedelta,
+) -> bool:
+    """True when the loop looks stuck: stale snapshot and up long enough to have made one."""
+    if started_at.tzinfo is None:
+        raise ValueError("started_at must be timezone-aware")
+    if snapshot_is_fresh(snapshot, now, max_age):
+        return False
+    return now - started_at > max_age
+
+
+def watchdog_step(
+    db_path: str | Path, started_at: datetime, now: datetime, max_age: timedelta
+) -> bool:
+    """One watchdog decision, on its own short-lived connection (safe from any thread)."""
+    store = SettingsStore(db_path)
+    try:
+        return should_restart(load_latest(store), started_at, now, max_age)
+    finally:
+        store.close()
+
+
+def run_watchdog(
+    check: Callable[[], bool],
+    interval_seconds: float,
+    sleep: Callable[[float], None],
+    on_stuck: Callable[[], None],
+    keep_running: Callable[[], bool] = lambda: True,
+) -> None:
+    """Poll check() until it says the loop is stuck, then call on_stuck() once and return."""
+    while keep_running():
+        sleep(interval_seconds)
+        try:
+            stuck = check()
+        except Exception:
+            logger.exception("watchdog check failed; will try again")
+            continue
+        if stuck:
+            on_stuck()
+            return
+
+def make_watchdog_check(
+    db_path: str | Path,
+    started_at: datetime,
+    now: Callable[[], datetime],
+    max_age: timedelta,
+) -> Callable[[], bool]:
+    def check() -> bool:
+        return watchdog_step(db_path, started_at, now(), max_age)
+
+    return check
