@@ -56,3 +56,6 @@ def test_alert_fields_keep_their_natural_order():
     second = describe_key("alert.aurora.first_hour").order
     third = describe_key("alert.aurora.last_hour").order
     assert first < second < third
+
+def test_unit_symbols_in_labels():
+    assert describe_key("factor/stargazing/cloud_pct/weight").label == "Cloud (%): weight"

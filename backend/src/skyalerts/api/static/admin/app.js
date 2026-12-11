@@ -20,9 +20,17 @@
     return value === null ? "null (no limit)" : JSON.stringify(value);
   }
 
+  function formatValue(key, value) {
+    if (key === "location" && value && typeof value === "object") {
+      const n = (x) => (typeof x === "number" ? x.toFixed(3) : String(x));
+      return "Lat: " + n(value.lat) + ", Lon: " + n(value.lon) + ", Time zone: " + value.tz;
+    }
+    return show(value);
+  }
+
   function cell(source, key, extraClass) {
     return has(source, key)
-      ? el("td", show(source[key]), extraClass)
+      ? el("td", formatValue(key, source[key]), extraClass)
       : el("td", "\u2014", "muted");
   }
 

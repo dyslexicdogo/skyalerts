@@ -39,6 +39,27 @@ def _other(key: str) -> Described:
     return Described("Other", key, (OTHER_RANK, 0, key, 0, ""))
 
 
+UNIT_WORDS = {
+    "pct": "%",
+    "c": "°C",
+    "kmh": "km/h",
+    "wm2": "W/m²",
+    "deg": "°",
+}
+
+
+def _unitise(name: str) -> str:
+    """cloud_pct -> 'cloud (%)'; names without a unit suffix just get spaces."""
+    words = name.split("_")
+    if len(words) > 1 and words[-1] in UNIT_WORDS:
+        return f"{' '.join(words[:-1])} ({UNIT_WORDS[words[-1]]})"
+    return " ".join(words)
+
+def _humanise(name: str) -> str:
+    text = _unitise(name)
+    return text[:1].upper() + text[1:]  # not .capitalize(): it would lowercase W/m² and °C
+
+
 def describe_key(key: str) -> Described:
     parts = key.split(".")
     if key == "location":
@@ -60,7 +81,7 @@ def describe_key(key: str) -> Described:
     if parts[0] == "factor" and len(parts) == 5 and parts[3] == "params":
         _, alert, factor, _, param = parts
         rank = SECTION_RANK.get(alert, OTHER_ALERT_RANK)
-        label = f"{_humanise(factor)}: {param.replace('_', ' ')}"
+        label = f"{_humanise(factor)}: {_unitise(param)}"
         return Described(_humanise(alert), label, (rank, 1, factor, PARAMS_INDEX, param))
 
     return _other(key)
