@@ -59,4 +59,4 @@ def test_alert_fields_keep_their_natural_order():
 
 
 def test_unit_symbols_in_labels():
-    assert describe_key("factor/stargazing/cloud_pct/weight").label == "Cloud (%): weight"
+    assert describe_key("factor.stargazing.cloud_pct.weight").label == "Cloud (%): weight"

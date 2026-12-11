@@ -31,10 +31,6 @@ class Described:
     order: tuple  # sorts General, then alerts, then Other; alert fields before factors
 
 
-def _humanise(name: str) -> str:
-    return name.replace("_", " ").capitalize()
-
-
 def _other(key: str) -> Described:
     return Described("Other", key, (OTHER_RANK, 0, key, 0, ""))
 

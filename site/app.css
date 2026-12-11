@@ -1,16 +1,42 @@
-:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-body { margin: 0; padding: 1rem; }
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+
+  --bg: #f5f6fa;
+  --text: #1b1f2a;
+  --muted: #5a6275;
+  --card-bg: #ffffff;
+  --card-border: #d5d9e4;
+  --accent: #1a6fe0;
+  --night: #1b2a5a1f;
+  --threshold: #5a627599;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1424;
+    --text: #e6e9f2;
+    --muted: #9aa3b8;
+    --card-bg: #161d33;
+    --card-border: #2a3354;
+    --accent: #6aa9ff;
+    --night: #ffffff14;
+    --threshold: #9aa3b8aa;
+  }
+}
+
+body { margin: 0; padding: 1rem; background: var(--bg); color: var(--text); }
 main { max-width: 40rem; margin: 0 auto; }
-.card { border: 1px solid #8884; border-radius: 0.5rem; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+.card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 0.5rem; padding: 0.75rem 1rem; margin: 0.75rem 0; }
 .card h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
 .summary { margin: 0; }
 #status:empty, #updated:empty { display: none; }
-#updated { font-size: 0.85rem; opacity: 0.7; }
+#updated { font-size: 0.85rem; color: var(--muted); }
 
 .chart { display: block; width: 100%; height: auto; margin-top: 0.5rem; }
-.night { fill: #8884; }
-.score-line { fill: none; stroke: #2a7fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.threshold { stroke: #8889; stroke-width: 1; stroke-dasharray: 6 4; }
-.tick { font-size: 11px; fill: currentColor; opacity: 0.7; }
+.night { fill: var(--night); }
+.score-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.threshold { stroke: var(--threshold); stroke-width: 1; stroke-dasharray: 6 4; }
+.tick { font-size: 11px; fill: var(--muted); }
 
 .aurora-image { max-width: 100%; height: auto; display: block; }
