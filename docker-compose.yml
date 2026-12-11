@@ -7,6 +7,12 @@ services:
       SKYALERTS_DB_PATH: /data/skyalerts.db
     volumes:
       - skyalerts-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-m", "skyalerts.health"]
+      interval: 15m
+      timeout: 10s
+      retries: 2
+      start_period: 18h
     restart: unless-stopped
 
   api:
