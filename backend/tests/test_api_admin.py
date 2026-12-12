@@ -79,7 +79,7 @@ def test_get_shows_saved_overrides_in_the_effective_values(setup):
     body = setup.client.get(SETTINGS).json()
     assert body["overrides"] == {MIN: 70}
     assert body["effective"][MIN] == 70
-    assert body["defaults"][MIN] == 60
+    assert body["defaults"][MIN] == 50
 
 
 def test_stored_keys_that_match_nothing_are_listed_but_not_effective(setup):
@@ -234,7 +234,7 @@ def test_delete_reverts_a_setting_to_its_default(setup):
     assert response.status_code == 200
     body = response.json()
     assert body["overrides"] == {}
-    assert body["effective"][MIN] == body["defaults"][MIN] == 60
+    assert body["effective"][MIN] == body["defaults"][MIN] == 50
     assert setup.store.all() == {}
     assert setup.invalidations == 1
 

@@ -183,7 +183,7 @@ def test_hard_min_cannot_exceed_hard_max():
 
 
 def test_hard_min_may_equal_hard_max():
-    validate_override("factor.stargazing.cloud_pct.hard_min", 80, {})
+    validate_override("factor.stargazing.cloud_pct.hard_min", 75, {})
 
 
 def test_hard_max_cannot_go_below_a_saved_hard_min():

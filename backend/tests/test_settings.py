@@ -42,7 +42,7 @@ def test_alert_level_settings_can_be_overridden_one_alert_at_a_time():
     }
     alerts = build_settings(overrides).alerts
     assert alerts["stargazing"].minimum_score == 75
-    assert alerts["aurora"].minimum_score == 60  # untouched
+    assert alerts["aurora"].minimum_score == 55  # untouched
     assert (alerts["sun_bathing"].first_hour, alerts["sun_bathing"].last_hour) == (11, 15)
 
 
@@ -50,9 +50,9 @@ def test_a_factor_weight_override_leaves_its_other_settings_and_other_alerts_alo
     settings = build_settings({"factor.stargazing.cloud_pct.weight": 5})
     cloud = factor(settings, "stargazing", "cloud_pct")
     assert cloud.weight == 5
-    assert cloud.hard_max == 80
-    assert cloud.params == {"zero_at": 80, "one_at": 10}
-    assert factor(settings, "aurora", "cloud_pct").weight == 3
+    assert cloud.hard_max == 75
+    assert cloud.params == {"zero_at": 80, "one_at": 15}
+    assert factor(settings, "aurora", "cloud_pct").weight == 4
 
 
 def test_a_hard_limit_can_be_changed_or_removed():
@@ -64,7 +64,7 @@ def test_a_hard_limit_can_be_changed_or_removed():
 
 def test_a_curve_setting_can_be_changed():
     settings = build_settings({"factor.stargazing.cloud_pct.params.zero_at": 90})
-    assert factor(settings, "stargazing", "cloud_pct").params == {"zero_at": 90, "one_at": 10}
+    assert factor(settings, "stargazing", "cloud_pct").params == {"zero_at": 90, "one_at": 15}
 
 
 def test_settings_for_things_that_do_not_exist_are_ignored():

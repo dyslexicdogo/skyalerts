@@ -58,7 +58,7 @@ def test_the_database_path_is_trimmed():
 def test_an_empty_store_gives_the_defaults(store):
     settings = load_settings(store)
     assert settings.location == DEFAULT_LOCATION
-    assert settings.alerts["stargazing"].minimum_score == 60
+    assert settings.alerts["stargazing"].minimum_score == 50
 
 
 def test_saved_overrides_are_applied(store):
@@ -119,7 +119,7 @@ def test_settings_are_read_afresh_on_every_call(store):
     runner()
     store.set(MIN, 80)
     runner()
-    assert [run[4]["stargazing"].minimum_score for run in calls.runs] == [60, 80]
+    assert [run[4]["stargazing"].minimum_score for run in calls.runs] == [50, 80]
 
 
 def test_the_runner_saves_a_snapshot_of_the_payload(store):

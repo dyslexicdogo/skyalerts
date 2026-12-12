@@ -68,7 +68,7 @@ def test_settings_saved_between_refreshes_take_effect(store):
     build()
     store.set(MIN, 80)
     build()
-    assert [run[4]["stargazing"].minimum_score for run in calls.runs] == [60, 80]
+    assert [run[4]["stargazing"].minimum_score for run in calls.runs] == [50, 80]
 
 
 def test_a_bad_saved_location_does_not_break_a_refresh(store, caplog):

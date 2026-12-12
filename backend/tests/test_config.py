@@ -75,7 +75,7 @@ def test_a_perfect_stargazing_hour_scores_high():
     [
         {"cloud_pct": 95.0},  # overcast
         {"sun_altitude_deg": 10.0},  # daylight
-        {"dew_spread_c": 0.5},  # fog or dew risk
+        {"dew_spread_c": 0.4},  # fog or dew risk
     ],
 )
 def test_a_disqualifying_condition_zeroes_the_stargazing_score(change):
@@ -94,10 +94,10 @@ def test_a_perfect_aurora_hour_scores_high():
 @pytest.mark.parametrize(
     "change",
     [
-        {"kp": 3.0},  # activity too low
+        {"kp": 2.5},  # activity too low
         {"cloud_pct": 95.0},  # overcast
         {"sun_altitude_deg": 10.0},  # daylight
-        {"dew_spread_c": 0.5},  # fog or dew risk
+        {"dew_spread_c": 0.4},  # fog or dew risk
     ],
 )
 def test_a_disqualifying_condition_zeroes_the_aurora_score(change):
