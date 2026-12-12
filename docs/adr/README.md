@@ -5,6 +5,7 @@ One short file per significant decision, numbered in order. Copy
 
 | ADR | Title | Status |
 |---|---|---|
+
 | 0001 | Scoring design | accepted |
 | 0002 | Config storage (SQLite) | accepted |
 | 0003 | Notifications (ntfy) | accepted |

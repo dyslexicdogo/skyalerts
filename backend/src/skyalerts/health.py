@@ -91,6 +91,7 @@ def run_watchdog(
             on_stuck()
             return
 
+
 def make_watchdog_check(
     db_path: str | Path,
     started_at: datetime,

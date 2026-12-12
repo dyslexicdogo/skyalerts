@@ -110,6 +110,7 @@ def test_should_restart_rejects_naive_datetimes():
     with pytest.raises(ValueError):
         should_restart(None, datetime(2026, 12, 11), NOW, MAX_AGE)
 
+
 def _db_with_snapshot(tmp_path, age: timedelta):
     db = tmp_path / "w.db"
     store = SettingsStore(db)
@@ -189,4 +190,4 @@ def test_make_watchdog_check_uses_the_clock_on_every_call(tmp_path):
     clock = iter([NOW, NOW + timedelta(hours=30)])
     check = make_watchdog_check(db, started, lambda: next(clock), MAX_AGE)
     assert check() is False  # snapshot 1h old
-    assert check() is True   # same snapshot now 31h old
+    assert check() is True  # same snapshot now 31h old
