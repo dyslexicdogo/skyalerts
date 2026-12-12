@@ -12,16 +12,41 @@ Full scope and decisions: [docs/requirements.md](docs/requirements.md),
 
 ## Status
 
-Phase 4 (project setup). No features yet, only the skeleton.
+Working end to end and deployed.
+
+- **Backend**: fetches Open-Meteo weather and the Kp forecast, computes sun and moon
+  positions locally (ephem), scores each one-hour window, and merges good windows into
+  periods.
+- **Scheduler**: sun bathing at 07:00, stargazing and aurora at 17:00. An alert is sent
+  through ntfy only when at least one window qualifies. No catch-up after downtime.
+- **Public API**: `GET /api/sky` (cached, stale on failure) and `GET /api/health`.
+  The payload shape is in [ADR-0004](docs/adr/0004-public-payload.md).
+- **Public site**: static page on GitHub Pages, with score charts, best-window shading,
+  a hover/tap readout, and a night-only NOAA aurora map.
+- **Admin**: settings overrides stored in SQLite, edited on `/admin`, served by the API
+  and protected by Cloudflare Access (fails closed if Access is not configured).
+- **Health**: the loop writes a snapshot after each run. The compose healthcheck and an
+  in-loop watchdog restart the loop if the snapshot goes stale (more than 16 hours old).
+- **Deploy**: Docker compose (loop and API from one image, shared `/data` volume) on a
+  mini PC behind a Cloudflare tunnel. CI runs ruff and pytest.
+
+Next: tune the placeholder scoring numbers against real days.
 
 ## Layout
 
 | Folder | Purpose |
 |---|---|
-| `backend/` | Python service: fetch, score, store, notify, API |
+| `backend/src/skyalerts/` | Python package: fetch, score, store, notify, scheduler, API, health |
+| `backend/tests/` | Test suite (test-first) |
 | `site/` | Public static site (GitHub Pages) |
-| `admin/` | Admin page for settings (behind Cloudflare login) |
 | `docs/` | Requirements, architecture diagrams, decision records |
+
+The admin page lives in `backend/src/skyalerts/api/static/admin/`.
+
+## Deploy
+
+- API and loop: on the server, `git pull && docker compose up -d --build`.
+- Site: GitHub Pages deploys on push to `main`.
 
 ## Getting started (backend)
 
