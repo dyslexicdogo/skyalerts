@@ -1,5 +1,6 @@
 """Specification of the SQLite settings store, written before the implementation."""
 
+import sqlite3
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -8,6 +9,17 @@ import pytest
 from skyalerts.store import SettingsStore
 
 SAVED = datetime(2026, 12, 5, 17, 0, tzinfo=ZoneInfo("Europe/London"))
+
+
+def refuse_writes_to(path, key):
+    """Make the database itself fail when `key` is written, like a disk error part-way."""
+    connection = sqlite3.connect(path)
+    connection.execute(
+        f"CREATE TRIGGER refuse BEFORE INSERT ON settings WHEN NEW.key = '{key}' "
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END"
+    )
+    connection.commit()
+    connection.close()
 
 
 @pytest.fixture
@@ -48,6 +60,24 @@ def test_deleting_a_key_removes_it_and_deleting_a_missing_key_is_harmless(store)
     store.delete("key")
     store.delete("key")
     assert store.all() == {}
+
+
+def test_set_many_saves_every_value_and_keeps_other_keys(store):
+    store.set("kept", 1)
+    store.set("replaced", 1)
+    store.set_many({"replaced": 2, "added": None})
+    assert store.all() == {"kept": 1, "replaced": 2, "added": None}
+
+
+def test_set_many_saves_nothing_if_one_write_fails(tmp_path):
+    path = tmp_path / "sky.db"
+    store = SettingsStore(path)
+    store.set("first", 1)
+    refuse_writes_to(path, "second")
+    with pytest.raises(sqlite3.Error):
+        store.set_many({"first": 2, "second": 2})
+    assert store.all() == {"first": 1}
+    store.close()
 
 
 def test_settings_survive_closing_and_reopening(tmp_path):

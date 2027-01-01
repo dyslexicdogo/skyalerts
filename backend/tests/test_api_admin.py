@@ -1,6 +1,7 @@
 """Tests for the admin API: list, save and revert settings, behind a required login check."""
 
 import inspect
+import sqlite3
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -41,8 +42,8 @@ def authorize(request: Request) -> None:
 class Setup:
     """A real in-memory store behind the admin router, a counter standing in for the cache."""
 
-    def __init__(self):
-        self.store = SettingsStore()
+    def __init__(self, database=":memory:"):
+        self.store = SettingsStore(database)
         self.invalidations = 0
         router = create_admin_router(self.store, self.invalidate, authorize)
         app = create_app(FakeCache(), admin=router)
@@ -153,6 +154,23 @@ def test_put_replaces_an_earlier_value(setup):
 def test_put_invalidates_the_cache_once_however_many_keys_changed(setup):
     setup.put({MIN: 70, WEIGHT: 2})
     assert setup.invalidations == 1
+
+
+def test_put_saves_nothing_if_one_write_fails(tmp_path):
+    path = tmp_path / "sky.db"
+    setup = Setup(path)
+    connection = sqlite3.connect(path)  # the database refuses the second key
+    connection.execute(
+        f"CREATE TRIGGER refuse BEFORE INSERT ON settings WHEN NEW.key = '{WEIGHT}' "
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END"
+    )
+    connection.commit()
+    connection.close()
+    with pytest.raises(sqlite3.Error):
+        setup.put({MIN: 70, WEIGHT: 2})
+    assert setup.store.all() == {}
+    assert setup.invalidations == 0
+    setup.store.close()
 
 
 def test_put_can_remove_a_limit_with_null(setup):
