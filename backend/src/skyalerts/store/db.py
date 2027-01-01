@@ -3,6 +3,7 @@
 import json
 import sqlite3
 import threading
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 
@@ -35,11 +36,16 @@ class SettingsStore:
 
     def set(self, key: str, value: object) -> None:
         """Save a value (anything JSON can hold, including null), replacing any earlier one."""
-        with self._lock, self._connection:  # commits when the block ends
-            self._connection.execute(
+        self.set_many({key: value})
+
+    def set_many(self, values: Mapping[str, object]) -> None:
+        """Save several values in one transaction: all of them, or none if any write fails."""
+        rows = [(key, json.dumps(value)) for key, value in values.items()]
+        with self._lock, self._connection:  # commits when the block ends, rolls back on error
+            self._connection.executemany(
                 "INSERT INTO settings (key, value) VALUES (?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                (key, json.dumps(value)),
+                rows,
             )
 
     def get(self, key: str, default: object = None) -> object:

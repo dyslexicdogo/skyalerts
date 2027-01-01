@@ -3,7 +3,7 @@
 Every route sits behind `authorize`, a function the caller must supply (in production, the
 Cloudflare Access check). Forgetting it is impossible: create_admin_router has no default for
 it. Validation lives in editable.py and storage in the SettingsStore; this module only turns
-them into HTTP. Saving does not yet change what the loop or public API compute (slice 3e).
+them into HTTP. The public API uses saved changes at once, the loop on its next run.
 """
 
 from collections.abc import Callable, Mapping
@@ -102,8 +102,7 @@ def create_admin_router(
         if errors:
             return _reply({"errors": errors}, 422)
 
-        for key, value in changes.items():
-            store.set(key, value)
+        store.set_many(changes)
         invalidate()
         return _reply(_state(store.all()))
 
