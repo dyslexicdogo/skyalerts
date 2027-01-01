@@ -59,6 +59,18 @@ def test_csp_connect_src_allows_only_the_configured_api_origin():
     assert api_base.group(1).rstrip("/") in connect.group(1).split()
 
 
+def test_site_uses_the_live_api_hostname_everywhere():
+    origin = "https://sky.145252.xyz"
+    assert f'apiBase: "{origin}"' in read("config.js")
+    connect = re.search(r"connect-src ([^;]+)", _csp(read("index.html")))
+    assert connect and connect.group(1).split() == [origin]
+
+
+def test_config_js_is_cache_busted():
+    # A cached config.js with the old hostname would be blocked by the new page's CSP.
+    assert re.search(r'src="config\.js\?v=\d+"', read("index.html"))
+
+
 def test_config_exposes_api_base_on_window():
     assert "window.SKY_CONFIG" in read("config.js")
 
