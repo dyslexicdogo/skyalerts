@@ -33,7 +33,7 @@ def _score(
     """The window's score for this alert, or None if the alert does not consider the hour."""
     if result is None or not result.available:
         return None
-    if not alert.first_hour <= window.start.hour <= alert.last_hour:
+    if not alert.considers_hour(window.start.hour):
         return None
     return round(score_window(window.measurements, alert.factors), 1)
 

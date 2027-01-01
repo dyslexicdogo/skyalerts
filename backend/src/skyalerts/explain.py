@@ -47,7 +47,7 @@ def _factor_line(item: FactorExplanation) -> str:
 
 
 def _alert_lines(window: WindowMeasurements, name: str, alert: AlertDefinition) -> list[str]:
-    if not alert.first_hour <= window.start.hour <= alert.last_hour:
+    if not alert.considers_hour(window.start.hour):
         return [f"{name}: outside allowed hours ({alert.first_hour}-{alert.last_hour})"]
     result = explain_window(window.measurements, alert.factors)
     verdict = "meets minimum" if result.score >= alert.minimum_score else "below minimum"

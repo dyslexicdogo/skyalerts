@@ -34,13 +34,9 @@
   `docker compose exec loop python -m skyalerts.explain "YYYY-MM-DDTHH:MM"`
 
 ## Next steps
-1. Atomic settings saves: a batch is validated first, then saved one key at a time. Add
-   `set_many` to the store.
-2. Use `AlertDefinition.considers_hour` in `alerts.py`, `explain.py` and `api/payload.py`.
-   The method exists, but all three still repeat the comparison.
-3. Keep a history of hourly scores. Only the latest snapshot is stored, so there is nothing
+1. Keep a history of hourly scores. Only the latest snapshot is stored, so there is nothing
    to compare with real conditions.
-4. Tune the scoring numbers against real days (needs 3).
+2. Tune the scoring numbers against real days (needs 1).
 
 ## Known gaps
 - The loop's time zone is fixed at startup; a changed location time zone needs a restart.
