@@ -1,53 +1,50 @@
-# Sky alerts: handoff (2026-12-08)
+# Sky alerts: handoff (2027-01-01)
 
 ## Working method
 - Claude writes failing tests first (red); I read and approve; then Claude writes the code (green).
 - Short-lived branches, PR to main, main always green.
-- Give code inline to copy/paste. Keep replies short. Ask only for specific files or lines, not whole dumps. Warn me when the chat context is getting large (free plan, tight limit).
+- Keep replies short. Ask only for specific files or lines, not whole dumps.
+- Significant design decisions get a short ADR in `docs/adr/`.
 
-## Stack
-Python 3.12, pytest, ruff, ephem, FastAPI/uvicorn, stdlib urllib and sqlite3. No other
-dependencies until first needed. Backend is in `sky-alerts/backend`.
+## Live setup
+- Runs on the Fujitsu Esprimo Q558 (headless Debian) with Docker Compose: `loop` and `api`,
+  sharing the `/data` SQLite volume. The old Panther copy is stopped. Only one loop may run,
+  or every alert is sent twice.
+- Public API: `https://sky.145252.xyz`, through a Cloudflare tunnel to `http://localhost:8000`.
+  The tunnel's routes are set in the Cloudflare dashboard, not in this repo.
+- Public site: GitHub Pages, deployed on push to `main` when `site/` changes. The API hostname
+  is in both `site/config.js` and the CSP in `site/index.html`; change them together and raise
+  the `?v=` numbers.
+- Admin: `/admin` on the API hostname, behind Cloudflare Access. The Access application covers
+  the path `admin` only, so the public API stays open. The API also checks the Access token,
+  and serves no admin routes at all if the Access variables are missing.
 
-## Done
-- Sun/moon windows, scoring engine, Open-Meteo and NOAA Kp fetchers, window assembler,
-  alert definitions, alert service, scheduler/loop/runner, ntfy notifier.
-- Public API: `GET /api/sky`, `GET /api/health`, TTL/stale cache, ADR-0004 payload.
-- `SettingsStore` (SQLite: overrides plus snapshots), `build_settings` (lenient),
-  `editable.py` (strict validation).
-- Admin API `api/admin.py`: GET/PUT `/admin/api/settings`, DELETE `/admin/api/settings/{key}`.
-  `create_admin_router(store, invalidate, authorize)` has no defaults, so auth cannot be
-  forgotten. `create_app(cache, origins, admin=router)`.
-- Slice 3e: `snapshot.py` (versioned JSON of the public payload, schema_version 1),
-  `wiring.py` (`load_db_path`, `load_settings`, `make_runner`),
-  `make_settings_builder` in `api/builder.py`. Both `python -m skyalerts` and
-  `python -m skyalerts.api` now read saved settings from `SKYALERTS_DB_PATH`
-  (default `skyalerts.db`) on every run/refresh.
+## Environment (`.env`, chmod 600, never committed)
+- `SKYALERTS_NTFY_SERVER` (full address, `https://ntfy.sh`; without `https://` the loop starts
+  normally but every alert fails), `SKYALERTS_NTFY_TOPIC`, optional `SKYALERTS_NTFY_TOKEN`.
+- `SKYALERTS_API_ORIGINS`: the site's origin, `https://dyslexicdogo.github.io`.
+- `SKYALERTS_CF_TEAM_DOMAIN`, `SKYALERTS_CF_AUD`, `SKYALERTS_ADMIN_EMAILS`.
+- Compose sets `SKYALERTS_DB_PATH`, `SKYALERTS_API_HOST` and `SKYALERTS_API_PORT`.
+- After editing `.env`, run `docker compose up -d`. A plain restart does not reload it.
 
-## Status to verify first
-Admin API is on `feature/admin-api` and slice 3e on `feature/wire-settings`. Check that both
-are merged to `main` and green (`pytest -q && ruff check . && ruff format --check .`).
+## Useful commands
+- Deploy: `git pull && docker compose up -d --build`
+- Loop log: `docker compose logs --tail 50 loop`
+- Why an hour scored what it did (local time, forecast hours only):
+  `docker compose exec loop python -m skyalerts.explain "YYYY-MM-DDTHH:MM"`
 
 ## Next steps
-1. Cloudflare Access `authorize(request)` (validate the Cf-Access-Jwt-Assertion JWT: needs
-   a JWT library, the first new dependency), then mount the admin router in
-   `api/__main__.py`.
-2. Admin page (static, same origin as the API if possible; otherwise CORS must allow PUT/DELETE).
-3. Static website: hourly score graphs from `/api/sky`, "No window in the next 3 days",
-   NOAA aurora map at night only (`is_night`).
-4. Docker (loop and API share one volume, same `SKYALERTS_DB_PATH`), GitHub Actions CI,
-   deploy to the mini PC, then tune the placeholder scoring numbers.
+1. Atomic settings saves: a batch is validated first, then saved one key at a time. Add
+   `set_many` to the store.
+2. Use `AlertDefinition.considers_hour` in `alerts.py`, `explain.py` and `api/payload.py`.
+   The method exists, but all three still repeat the comparison.
+3. Keep a history of hourly scores. Only the latest snapshot is stored, so there is nothing
+   to compare with real conditions.
+4. Tune the scoring numbers against real days (needs 3).
 
-## Known gaps / open decisions
-- Snapshots are saved only when the loop runs (07:00, 17:00); the API still computes live
-  and does not read them yet.
-- The loop's schedule time zone is fixed at startup; a changed location tz needs a restart.
-- Batch saves are not atomic across keys (validated first, then set one by one). A
-  `set_many` on the store would fix it.
-- ADR-0004 leaves open whether fetch-error text (`problems`) is exposed publicly.
-- The "hour inside allowed hours" rule is duplicated (good-period finding vs payload
-  scoring); unify it as a method on `AlertDefinition`.
-- Housekeeping: README still says "Phase 4 / no features yet"; `docs/adr/README.md` lacks
-  ADR-0004; ADR-0002/0003 are still marked "to be added by the owner".
-- Env vars: `SKYALERTS_NTFY_SERVER`, `SKYALERTS_NTFY_TOPIC`, optional `SKYALERTS_NTFY_TOKEN`,
-  `SKYALERTS_API_ORIGINS`, `SKYALERTS_API_HOST`, `SKYALERTS_API_PORT`, `SKYALERTS_DB_PATH`.
+## Known gaps
+- The loop's time zone is fixed at startup; a changed location time zone needs a restart.
+- The API computes live and does not read the snapshots the loop saves.
+- A failed ntfy send is only logged, and the loop still reports healthy. Accepted for now.
+- CI runs `ruff check` but not `ruff format --check`.
+- Rate limiting on the public API (see requirements) has not been confirmed in Cloudflare.

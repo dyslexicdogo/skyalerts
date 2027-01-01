@@ -30,7 +30,7 @@ Working end to end and deployed.
 - **Deploy**: Docker compose (loop and API from one image, shared `/data` volume) on a
   mini PC behind a Cloudflare tunnel. CI runs ruff and pytest.
 
-Next: tune the placeholder scoring numbers against real days.
+Next steps and known gaps: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Layout
 

@@ -58,11 +58,9 @@ No "too hot" penalty for sun bathing.
 ## Security
 
 - Public API: read-only, cached, rate limited at Cloudflare.
-- Admin page and admin API: separate hostname, behind Cloudflare Access.
+- Admin page and admin API: under `/admin` on the API hostname, behind Cloudflare Access.
+  The API also checks the Access token itself.
 
 ## Open items
 
-- Sun and moon library choice.
 - Exact default parameters for every factor (tune against real days).
-- Minimum Kp for the aurora limit.
-- Rule for "night" on the map versus the scoring darkness gate.
