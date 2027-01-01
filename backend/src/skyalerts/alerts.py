@@ -63,7 +63,7 @@ def find_good_periods(
     """
     qualifying = []
     for window in windows:
-        if not alert.first_hour <= window.start.hour <= alert.last_hour:
+        if not alert.considers_hour(window.start.hour):
             continue
         score = score_window(window.measurements, alert.factors)
         if score >= alert.minimum_score:
