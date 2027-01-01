@@ -1,11 +1,29 @@
-"""SQLite persistence: the owner's saved settings and the latest result snapshots."""
+"""SQLite persistence: the owner's saved settings, result snapshots and score history."""
 
 import json
 import sqlite3
 import threading
-from collections.abc import Mapping
-from datetime import datetime
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
+
+
+@dataclass(frozen=True)
+class HistoryRow:
+    """What one run forecast for one hour. Times are timezone-aware."""
+
+    run_at: datetime
+    start: datetime
+    lat: float
+    lon: float
+    readings: dict[str, float]
+    scores: dict[str, float | None]
+
+
+def _utc_text(moment: datetime) -> str:
+    """A fixed-width UTC stamp, so that text order in the database is time order."""
+    return moment.astimezone(timezone.utc).isoformat(timespec="microseconds")
 
 
 class SettingsStore:
@@ -28,6 +46,12 @@ class SettingsStore:
             self._connection.execute(
                 "CREATE TABLE IF NOT EXISTS snapshots "
                 "(name TEXT PRIMARY KEY, saved_at TEXT NOT NULL, payload TEXT NOT NULL)"
+            )
+            self._connection.execute(
+                "CREATE TABLE IF NOT EXISTS history "
+                "(start TEXT NOT NULL, run_at TEXT NOT NULL, lat REAL NOT NULL, "
+                "lon REAL NOT NULL, readings TEXT NOT NULL, scores TEXT NOT NULL, "
+                "PRIMARY KEY (start, run_at))"
             )
 
     def close(self) -> None:
@@ -80,3 +104,46 @@ class SettingsStore:
                 "SELECT payload, saved_at FROM snapshots WHERE name = ?", (name,)
             ).fetchone()
         return None if row is None else (row[0], datetime.fromisoformat(row[1]))
+
+    def save_history(self, rows: Iterable[HistoryRow], delete_before: datetime) -> None:
+        """Save a run's rows and delete runs made before `delete_before`, in one transaction."""
+        values = [
+            (
+                _utc_text(row.start),
+                _utc_text(row.run_at),
+                row.lat,
+                row.lon,
+                json.dumps(row.readings),
+                json.dumps(row.scores),
+            )
+            for row in rows
+        ]
+        with self._lock, self._connection:
+            self._connection.executemany(
+                "INSERT OR REPLACE INTO history (start, run_at, lat, lon, readings, scores) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                values,
+            )
+            self._connection.execute(
+                "DELETE FROM history WHERE run_at < ?", (_utc_text(delete_before),)
+            )
+
+    def history_for(self, start: datetime) -> list[HistoryRow]:
+        """Every run's row for the hour starting at `start`, oldest run first, times in UTC."""
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT run_at, start, lat, lon, readings, scores FROM history "
+                "WHERE start = ? ORDER BY run_at",
+                (_utc_text(start),),
+            ).fetchall()
+        return [
+            HistoryRow(
+                datetime.fromisoformat(run_at),
+                datetime.fromisoformat(hour),
+                lat,
+                lon,
+                json.loads(readings),
+                json.loads(scores),
+            )
+            for run_at, hour, lat, lon, readings, scores in rows
+        ]

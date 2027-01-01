@@ -11,6 +11,7 @@ from collections.abc import Callable, Mapping
 from datetime import datetime
 
 from skyalerts.editable import SettingError, validate_override
+from skyalerts.history import save_history
 from skyalerts.service import RunResult, run_alerts
 from skyalerts.settings import Settings, build_settings
 from skyalerts.snapshot import save_latest
@@ -46,9 +47,10 @@ def make_runner(
     run: Callable[..., RunResult] = run_alerts,
     build_payload: Callable[..., dict] | None = None,
 ) -> Callable[[], RunResult]:
-    """A run function for the loop: runs with the saved settings, then saves a snapshot.
+    """A run function for the loop: runs with the saved settings, then saves a snapshot
+    and the score history.
 
-    A failure saving the snapshot is logged and never stops the run, so a full disk cannot
+    A failure saving either is logged and never stops the run, so a full disk cannot
     silence a notification. A failed run propagates, as before.
     """
     if build_payload is None:
@@ -65,6 +67,10 @@ def make_runner(
             save_latest(store, payload, result.generated_at)
         except Exception:
             logger.exception("could not save the snapshot")
+        try:
+            save_history(store, result, settings.alerts, location)
+        except Exception:
+            logger.exception("could not save the history")
         return result
 
     return runner
