@@ -9,6 +9,7 @@ from skyalerts.alerts import AlertDefinition, GoodPeriod, describe_period, find_
 from skyalerts.astro import sky_windows
 from skyalerts.fetchers import KpError, KpForecast, WeatherError, fetch_forecast, fetch_kp
 from skyalerts.fetchers.weather import Forecast
+from skyalerts.scoring import score_window
 from skyalerts.windows import WindowMeasurements, assemble_windows
 
 FORECAST_DAYS = 4
@@ -34,6 +35,17 @@ class RunResult:
     alerts: dict[str, AlertResult]
     problems: tuple[str, ...]  # one line for each source that could not be fetched
     windows: tuple[WindowMeasurements, ...] = ()  # the hourly windows that were scored
+
+
+def hour_score(
+    window: WindowMeasurements, alert: AlertDefinition, result: AlertResult | None
+) -> float | None:
+    """The window's score for this alert, or None if the alert does not consider the hour."""
+    if result is None or not result.available:
+        return None
+    if not alert.considers_hour(window.start.hour):
+        return None
+    return round(score_window(window.measurements, alert.factors), 1)
 
 
 def run_alerts(

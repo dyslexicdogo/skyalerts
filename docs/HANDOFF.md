@@ -34,9 +34,10 @@
   `docker compose exec loop python -m skyalerts.explain "YYYY-MM-DDTHH:MM"`
 
 ## Next steps
-1. Keep a history of hourly scores. Only the latest snapshot is stored, so there is nothing
-   to compare with real conditions.
-2. Tune the scoring numbers against real days (needs 1).
+1. Add `python -m skyalerts.history "YYYY-MM-DDTHH:MM"` to read the saved score history
+   (ADR-0005). The loop already records every scheduled run.
+2. Record how good real days and nights were, for example a rating on the admin page.
+3. Tune the scoring numbers against those days.
 
 ## Known gaps
 - The loop's time zone is fixed at startup; a changed location time zone needs a restart.

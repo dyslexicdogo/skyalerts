@@ -9,8 +9,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from skyalerts.alerts import AlertDefinition, GoodPeriod
-from skyalerts.scoring import score_window
-from skyalerts.service import UNAVAILABLE, AlertResult, RunResult
+from skyalerts.service import UNAVAILABLE, AlertResult, RunResult, hour_score
 from skyalerts.windows import WindowMeasurements
 
 # Civil twilight. Deliberately not the -12 degrees of the stargazing gate: at Inverness the
@@ -27,17 +26,6 @@ def _is_night(window: WindowMeasurements) -> bool:
     return altitude is not None and altitude < NIGHT_SUN_ALTITUDE_DEG
 
 
-def _score(
-    window: WindowMeasurements, alert: AlertDefinition, result: AlertResult | None
-) -> float | None:
-    """The window's score for this alert, or None if the alert does not consider the hour."""
-    if result is None or not result.available:
-        return None
-    if not alert.considers_hour(window.start.hour):
-        return None
-    return round(score_window(window.measurements, alert.factors), 1)
-
-
 def _hour(
     window: WindowMeasurements,
     result: RunResult,
@@ -48,7 +36,8 @@ def _hour(
         "start": _iso(window.start, tz),
         "is_night": _is_night(window),
         "scores": {
-            name: _score(window, alert, result.alerts.get(name)) for name, alert in alerts.items()
+            name: hour_score(window, alert, result.alerts.get(name))
+            for name, alert in alerts.items()
         },
     }
 
