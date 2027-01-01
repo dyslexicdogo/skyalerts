@@ -1,6 +1,6 @@
 # ADR-004: Public payload shape
 
-Status: accepted
+Status: accepted (supersedes [the earlier ADR-0004 draft](0004-public-api.md))
 Date: 2026-12-12
 
 ## Context
@@ -38,3 +38,7 @@ a refresh fails.
   new `schema_version` and a site update.
 - `problems` is public. Keep the messages free of secrets.
 - Scores are rounded to one decimal place.
+- Adding a field is safe for existing readers. Renaming or removing one, or changing the
+  meaning of `null`, is a breaking change.
+- Stargazing and aurora need the sun below -12 degrees, so they can never fire in
+  midsummer at Inverness.

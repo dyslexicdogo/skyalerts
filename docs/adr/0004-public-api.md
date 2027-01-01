@@ -4,7 +4,8 @@ Date: 2026-12-06
 
 ## Status
 
-Accepted
+Superseded by [ADR-0004: Public payload shape](0004-public-payload.md), which describes the
+same payload. Kept for history.
 
 ## Context
 
